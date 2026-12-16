@@ -1,0 +1,914 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider                    = "prisma-client-py"
+  enable_experimental_decimal = true
+  binaryTargets               = ["native", "rhel-openssl-3.0.x"]
+}
+
+
+model SuperAdmin {
+  id                 Int      @id @default(autoincrement())
+  email              String   @unique
+  password           String // Hash this before storing!
+  mustChangePassword Boolean  @default(false)
+  role               String   @default("super_admin")
+  permissions        String[]
+
+  managedBranches       Int[]   @default([])
+  canManipulateBranches Boolean @default(true)
+
+  canManipulateUsers     Boolean @default(true)
+  canManipulateAdmins    Boolean @default(true)
+  canManipulateCustomers Boolean @default(true)
+
+  canManipulateOrders     Boolean @default(true)
+  canManipulateInventory  Boolean @default(true)
+  canManipulatePromotions Boolean @default(true)
+
+  canViewReports   Boolean @default(true)
+  canViewAuditLogs Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model Admin {
+  id                 Int       @id @default(autoincrement())
+  email              String    @unique
+  password           String // Hash this before storing!
+  mustChangePassword Boolean   @default(false)
+  role               String    @default("admin")
+  permissions        String[]
+  assignedBranchId   Int?
+  isActive           Boolean   @default(true)
+  lastLogin          DateTime?
+
+  canManipulateOrders     Boolean @default(true)
+  canManipulateInventory  Boolean @default(true)
+  canViewReports          Boolean @default(true)
+  canManipulateCustomers  Boolean @default(false)
+  canManipulateUsers      Boolean @default(false)
+  canManipulatePromotions Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([assignedBranchId, isActive])
+}
+
+
+model Branch {
+  id                         Int     @id @default(autoincrement())
+  name                       String  @unique
+  location                   String?
+  description                String?
+  operatingHours             String?
+  imageUrl                   String?
+  mapUrl                     String?
+  phone                      String?
+  email                      String?
+  isActive                   Boolean @default(true)
+  canControlProductionStatus Boolean @default(false)
+  latitude                   Float?
+  longitude                  Float?
+
+  branchInventories  BranchInventory[]
+  orders             Order[]
+  productCatalog     ProductCategory[]
+  inventoryLots      InventoryLot[]
+  settings           BranchSettings?
+  timeSlots          BranchTimeSlot[]
+  customCakeRequests CustomCakeRequest[]
+  inquiries          Inquiry[]
+  cateringBookings   CateringBooking[]
+  conversations      Conversation[]
+  feedback           CustomerFeedback[]
+  supportTickets     SupportTicket[]
+  notifications      Notification[]
+  staffMembers       StaffMember[]
+  staffShifts        StaffShift[]
+  dailyReports       BranchDailyReport[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model Customer {
+  id Int @id @default(autoincrement())
+
+  email                      String    @unique
+  emailVerified              Boolean   @default(false)
+  emailVerificationCodeHash  String?
+  emailVerificationExpiresAt DateTime?
+  emailVerificationSentAt    DateTime?
+  emailVerificationAttempts  Int       @default(0)
+  passwordResetCodeHash      String?
+  passwordResetExpiresAt     DateTime?
+  passwordResetSentAt        DateTime?
+  passwordResetAttempts      Int       @default(0)
+  phone                      String?
+  name                       String
+  passwordHash               String?
+
+  address    String?
+  city       String?
+  postalCode String?
+
+  preferredContactMethod String @default("email")
+
+  isActive      Boolean @default(true)
+  isBlocked     Boolean @default(false)
+  blockedReason String?
+
+  totalSpent    Decimal   @default(0) @db.Decimal(12, 2)
+  orderCount    Int       @default(0)
+  customerSince DateTime  @default(now())
+  lastOrderDate DateTime?
+
+  favoriteProducts Int[]    @default([])
+  specialRequests  String?
+  tags             String[] @default([])
+  channel          String?
+  preferences      Json?
+
+  googleAccount      GoogleAccount?
+  orders             Order[]
+  customCakeRequests CustomCakeRequest[]
+  inquiries          Inquiry[]
+  cateringBookings   CateringBooking[]
+  conversations      Conversation[]
+  feedback           CustomerFeedback[]
+  supportTickets     SupportTicket[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model BranchInventory {
+  id        Int     @id @default(autoincrement())
+  branchId  Int
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  quantity          Int
+  price             Decimal @db.Decimal(12, 2)
+  lowStockThreshold Int     @default(5)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, productId])
+  @@index([productId])
+}
+
+
+model Product {
+  id                 Int              @id @default(autoincrement())
+  sku                String           @unique
+  name               String
+  description        String?
+  basePrice          Decimal          @db.Decimal(12, 2)
+  category           String?
+  subCategory        String?
+  imageUrl           String?
+  categoryId         Int?
+  catalogCategory    ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  isActive           Boolean          @default(true)
+  cost               Decimal?         @db.Decimal(12, 2)
+  classification     Json?
+  tag                String?
+  ingredients        Json?
+  allergens          String?
+  flavors            Json?
+  showPOS            Boolean          @default(true)
+  showOnline         Boolean          @default(true)
+  allowCustomization Boolean          @default(false)
+
+  branchInventories BranchInventory[]
+  inventoryLots     InventoryLot[]
+  orderItems        OrderItem[]
+  productImages     ProductImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([isActive, showOnline])
+  @@index([isActive, showPOS])
+}
+
+
+model Promotion {
+  id Int @id @default(autoincrement())
+
+  name        String
+  description String?
+  code        String  @unique
+
+  discountType  String
+  discountValue Decimal @db.Decimal(12, 2)
+
+  applicableProducts Int[] @default([])
+  applicableBranches Int[] @default([])
+
+  maxUses            Int?
+  usedCount          Int  @default(0)
+  maxUsesPerCustomer Int?
+
+  startDate DateTime
+  endDate   DateTime
+
+  isActive Boolean @default(true)
+
+  minOrderValue Decimal? @db.Decimal(12, 2)
+
+  createdBy String?
+  updatedBy String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, startDate, endDate])
+}
+
+
+model Order {
+  id Int @id @default(autoincrement())
+
+  orderNumber     String? @unique
+  referenceNumber String?
+  orderType       String?
+
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  branchId Int
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  status           String @default("pending")
+  productionStatus String @default("Preparing")
+
+  orderDate    DateTime  @default(now())
+  deliveryDate DateTime?
+  deliveryTime String?
+
+  deliveryAddress    String?
+  deliveryCity       String?
+  deliveryPostalCode String?
+  isPickup           Boolean @default(false)
+  isForSomeoneElse   Boolean @default(false)
+  recipientName      String?
+  recipientPhone     String?
+  recipientAddress   String?
+  giftMessage        String?
+
+  items            OrderItem[]
+  customerFeedback CustomerFeedback[]
+
+  subtotal       Decimal @db.Decimal(12, 2)
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
+  promotionCode  String?
+  taxAmount      Decimal @default(0) @db.Decimal(12, 2)
+  totalAmount    Decimal @db.Decimal(12, 2)
+
+  paymentMethod         String?
+  paymentStatus         String           @default("pending")
+  paymentIntentId       String?          @unique
+  paymentEnvironment    String?
+  paymentIntentCreating Boolean          @default(false)
+  paymentAttempts       PaymentAttempt[]
+
+  specialInstructions   String?
+  additionalInformation String?
+  retouches             Json?
+
+  rating   Int?
+  feedback String?
+  channel  String?
+
+  createdBy String?
+  updatedBy String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId, orderDate])
+  @@index([branchId, channel, paymentStatus, orderDate])
+  @@index([customerId, createdAt])
+  @@index([status])
+  @@index([referenceNumber])
+}
+
+model PaymentAttempt {
+  id                Int      @id @default(autoincrement())
+  orderId           Int
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  environment       String
+  paymentIntentId   String   @unique
+  providerPaymentId String?
+  status            String
+  amount            Decimal  @db.Decimal(12, 2)
+  currency          String   @default("PHP")
+  paymentMethod     String?
+  lastEventType     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([orderId, createdAt])
+  @@index([environment, status])
+}
+
+model OrderItem {
+  id Int @id @default(autoincrement())
+
+  orderId Int
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId           Int?
+  product             Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  customCakeRequestId Int?
+  customCakeRequest   CustomCakeRequest? @relation(fields: [customCakeRequestId], references: [id], onDelete: SetNull)
+
+  quantity     Int
+  pricePerUnit Decimal @db.Decimal(12, 2)
+  subtotal     Decimal @db.Decimal(12, 2)
+
+  customizations String?
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([customCakeRequestId])
+}
+
+
+model AuditLog {
+  id Int @id @default(autoincrement())
+
+  action   String
+  entity   String
+  entityId String
+
+  changedBy String
+  branchId  Int?
+  details   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([branchId, createdAt])
+  @@index([entity, entityId])
+}
+
+model BranchDailyReport {
+  id          Int      @id @default(autoincrement())
+  branchId    Int
+  reportDate  DateTime @db.Date
+  managerName String
+  reportData  Json
+  submittedAt DateTime @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, reportDate])
+}
+
+model GoogleAccount {
+  id           Int       @id @default(autoincrement())
+  googleId     String    @unique
+  customerId   Int?      @unique
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  name         String?
+  email        String?
+  profileImage String?
+  phoneNumber  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model ProductImage {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  imageData   String   @db.Text
+  contentType String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([productId, sortOrder])
+}
+
+
+model PortfolioImage {
+  id          Int      @id @default(autoincrement())
+  title       String
+  altText     String?
+  imageUrl    String?  @db.Text
+  imageData   String?  @db.Text
+  contentType String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model ProductCategory {
+  id          Int       @id @default(autoincrement())
+  branchId    Int?
+  branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  color       String?
+  iconType    String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([branchId, name])
+  @@index([isActive, sortOrder])
+}
+
+model InventoryLot {
+  id         String    @id @default(cuid())
+  branchId   Int
+  branch     Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  productId  Int?
+  product    Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  itemName   String
+  category   String
+  batchCode  String
+  quantity   Int
+  minStock   Int       @default(0)
+  unit       String
+  receivedAt DateTime  @db.Date
+  expiresAt  DateTime? @db.Date
+  unitPrice  Decimal   @db.Decimal(12, 2)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([branchId, expiresAt])
+  @@index([branchId, productId, expiresAt])
+  @@index([branchId, receivedAt])
+  @@index([branchId, category])
+  @@index([productId])
+  @@index([batchCode])
+}
+
+model BranchSettings {
+  id             Int              @id @default(autoincrement())
+  branchId       Int              @unique
+  branch         Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branchOpen     Boolean          @default(true)
+  operatingHours Json
+  cutoffTime     String?
+  sameDayOrders  Boolean          @default(false)
+  capacities     Json
+  utilization    Json?
+  announcement   String?
+  currentSlotId  String?
+  timeSlots      BranchTimeSlot[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model BranchTimeSlot {
+  id          String          @id @default(cuid())
+  branchId    Int
+  branch      Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  settingsId  Int?
+  settings    BranchSettings? @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+  label       String
+  startTime   String
+  endTime     String
+  capacity    Int
+  utilization Int             @default(0)
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([branchId, isActive])
+  @@index([settingsId])
+}
+
+
+model CustomizationOption {
+  id              String   @id @default(cuid())
+  step            Int
+  field           String
+  value           String
+  displayName     String?
+  description     String?
+  price           Decimal? @db.Decimal(12, 2)
+  count           Int?
+  fulfillmentType String?
+  location        String?
+  fee             Decimal? @db.Decimal(12, 2)
+  sortOrder       Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([step, field, value])
+  @@index([step, field, isActive, sortOrder])
+}
+
+model CustomCakeRequest {
+  id                     Int                        @id @default(autoincrement())
+  requestNumber          String                     @unique @default(cuid())
+  customerId             Int?
+  customer               Customer?                  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  branchId               Int?
+  branch                 Branch?                    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  contactName            String
+  contactPhone           String
+  contactEmail           String?
+  occasion               String
+  theme                  String
+  structureType          String                     @default("Tier")
+  size                   String
+  sizePrice              Decimal                    @db.Decimal(12, 2)
+  tierDimensions         Json?
+  selectionBasePrice     Decimal                    @default(0) @db.Decimal(12, 2)
+  layers                 String?
+  layersCount            Int?
+  tiers                  String?
+  tiersCount             Int?
+  flavor                 String
+  baseFrosting           String                     @default("Standard")
+  outerFinish            String?
+  addOns                 String?
+  stepNotes              Json?
+  dedication             String?
+  requestedDate          DateTime                   @db.Date
+  requestedTime          String?
+  fulfillmentMethod      String
+  fulfillmentFee         Decimal                    @default(0) @db.Decimal(12, 2)
+  deliveryAddress        String?
+  isForSomeoneElse       Boolean                    @default(false)
+  recipientName          String?
+  recipientContact       String?
+  recipientAddress       String?
+  giftMessage            String?
+  preferredPaymentMethod String?
+  notes                  String?
+  referenceImages        CustomCakeReferenceImage[]
+  dueTime                String?
+  productionStage        String                     @default("design")
+  priority               String                     @default("medium")
+  assignedStaffId        String?
+  assignedStaff          StaffMember?               @relation(fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  internalNotes          String?
+  quotedTotal            Decimal?                   @db.Decimal(12, 2)
+  orderItems             OrderItem[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+
+  @@index([branchId, productionStage, requestedDate])
+  @@index([customerId, createdAt])
+  @@index([assignedStaffId, requestedDate])
+}
+
+model CustomCakeReferenceImage {
+  id          Int               @id @default(autoincrement())
+  requestId   Int
+  request     CustomCakeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storageKey  String            @unique
+  fileName    String
+  contentType String?
+  imageData   String?
+  createdAt   DateTime          @default(now())
+
+  @@index([requestId])
+}
+
+model Inquiry {
+  id              String    @id
+  customerId      Int?
+  customer        Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  branchId        Int?
+  branch          Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  customerName    String
+  phone           String?
+  email           String?
+  eventDate       DateTime? @db.Date
+  summary         String
+  type            String
+  estimatedBudget Decimal?  @db.Decimal(12, 2)
+  status          String    @default("new")
+  details         Json?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([branchId, status, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model CateringBooking {
+  id                    String    @id
+  bookingNumber         String?   @unique
+  referenceNumber       String?
+  customerId            Int?
+  customer              Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  branchId              Int?
+  branch                Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  clientName            String
+  phone                 String?
+  email                 String?
+  eventDate             DateTime  @db.Date
+  eventTime             String?
+  eventType             String
+  packageId             String?
+  packageTitle          String?
+  venue                 String?
+  guestCount            Int?
+  fulfillmentMethod     String?
+  deliveryAddress       String?
+  isForSomeoneElse      Boolean   @default(false)
+  recipientName         String?
+  recipientContact      String?
+  recipientAddress      String?
+  giftMessage           String?
+  additionalInformation String?
+  total                 Decimal   @db.Decimal(12, 2)
+  confirmedPrice        Decimal?  @db.Decimal(12, 2)
+  priceStatus           String?
+  deposit               Decimal   @default(0) @db.Decimal(12, 2)
+  paymentMethod         String?
+  paymentStatus         String    @default("unpaid")
+  paymentIntentId       String?
+  paymentEnvironment    String?
+  status                String    @default("pending")
+  bookingStatus         String    @default("Booking Requested")
+  notes                 String?
+  menu                  Json?
+  inclusions            Json?
+  unselectedInclusions  Json?
+  staff                 Json?
+  checklist             Json?
+  setupTime             String?
+  updatedBy             String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([branchId, eventDate, status])
+  @@index([customerId, eventDate])
+  @@index([paymentIntentId])
+}
+
+model CateringPackage {
+  id                   String   @id
+  category             String
+  categoryLabel        String?
+  title                String
+  description          String
+  imageUrl             String
+  pax                  String?
+  price                Decimal? @db.Decimal(12, 2)
+  bookingOnly          Boolean  @default(false)
+  allowQuantityChanges Boolean  @default(true)
+  itemIds              Json?
+  includes             Json
+  priceOptions         Json
+  sortOrder            Int      @default(0)
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([isActive, category, sortOrder])
+}
+
+
+model StaffMember {
+  id                    String              @id
+  branchId              Int?
+  branch                Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  name                  String
+  role                  String
+  email                 String?
+  phone                 String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  access                Json?
+  duty                  String?
+  status                String              @default("active")
+  lastLogin             DateTime?
+  shifts                StaffShift[]
+  assignedCakes         CustomCakeRequest[]
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  @@index([branchId, status])
+}
+
+model StaffShift {
+  id               String      @id
+  staffId          String
+  staff            StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branchId         Int?
+  branch           Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  date             DateTime    @db.Date
+  shiftType        String
+  scheduledIn      String
+  scheduledOut     String
+  timeIn           String?
+  timeOut          String?
+  status           String
+  isLate           Boolean     @default(false)
+  hours            Decimal?    @db.Decimal(6, 2)
+  duty             String?
+  tasks            Json?
+  notes            String?
+  overtimeApproved Boolean     @default(false)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([staffId, date])
+  @@index([branchId, date, status])
+}
+
+model Conversation {
+  id            String                @id
+  customerId    Int?
+  customer      Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  branchId      Int?
+  branch        Branch?               @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  contactName   String
+  contact       String?
+  email         String?
+  channel       String
+  topic         String?
+  status        String                @default("open")
+  isOnline      Boolean               @default(false)
+  isVip         Boolean               @default(false)
+  unreadCount   Int                   @default(0)
+  filterType    String?
+  tag           String?
+  customerSince String?
+  recentOrders  Json?
+  internalNote  String?
+  messages      ConversationMessage[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@index([branchId, status, updatedAt])
+  @@index([customerId, updatedAt])
+}
+
+model ConversationMessage {
+  id             Int          @id @default(autoincrement())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      String
+  content        String
+  sentAt         DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, sentAt])
+}
+
+model CustomerFeedback {
+  id           String    @id @default(cuid())
+  customerId   Int?
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  orderId      Int?
+  order        Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  bookingId    String?
+  branchId     Int?
+  branch       Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  customerName String?
+  rating       Int?
+  message      String
+  source       String?
+  status       String    @default("new")
+  submittedAt  DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([branchId, status, submittedAt])
+  @@index([status, rating, submittedAt])
+  @@index([customerId, submittedAt])
+  @@index([orderId])
+  @@index([bookingId])
+}
+
+model SupportTicket {
+  id          String                    @id
+  customerId  Int?
+  customer    Customer?                 @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  branchId    Int?
+  branch      Branch?                   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  author      String
+  category    String
+  priority    String
+  subject     String
+  description String
+  status      String                    @default("open")
+  submittedAt DateTime                  @default(now())
+  replies     SupportTicketReply[]
+  attachments SupportTicketAttachment[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@index([branchId, status, priority])
+  @@index([customerId, createdAt])
+}
+
+model SupportTicketReply {
+  id        Int           @id @default(autoincrement())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    String
+  message   String
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model SupportTicketAttachment {
+  id          Int           @id @default(autoincrement())
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fileName    String
+  storageKey  String        @unique
+  contentType String?
+  fileData    String?       @db.Text
+  createdAt   DateTime      @default(now())
+
+  @@index([ticketId])
+}
+
+model Notification {
+  id             String   @id
+  branchId       Int?
+  branch         Branch?  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  category       String
+  categoryKey    String?
+  priority       String
+  iconType       String?
+  title          String
+  message        String
+  isRead         Boolean  @default(false)
+  isReadByOwner  Boolean?
+  isReadByBranch Boolean?
+  details        Json?
+  actions        Json?
+  createdAt      DateTime @default(now())
+
+  @@index([branchId, isRead, createdAt])
+}
+
+model SystemSetting {
+  id                    Int      @id @default(1)
+  businessName          String   @default("Angeliz Cakes")
+  currency              String   @default("PHP (₱)")
+  timezone              String   @default("Asia/Manila")
+  mainBranchName        String   @default("Angeliz Cakes Main Branch")
+  pickupAddress         String   @default("Brgy.18 Cabangan West Casa Erin Building Ground Flr. Brgy, 570 Rizal St, Old Albay District, Legazpi City, 4500 Albay")
+  contactPhone          String   @default("0917-187-8820")
+  contactEmail          String   @default("maeguiriba@gmail.com")
+  operatingHours        String   @default("8am-8pm (Mon-Sat) 8am-6pm (Sun)")
+  mfaRoles              String[] @default([])
+  updatedAt             DateTime @updatedAt
+}
+
+model TrustedDevice {
+  id              Int      @id @default(autoincrement())
+  superAdminId    Int?
+  adminId         Int?
+  deviceTokenHash String   @unique
+  deviceName      String
+  userAgent       String?
+  ipAddress       String?
+  lastUsedAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([superAdminId])
+  @@index([adminId])
+}
+
+model InternalMessage {
+  id             Int      @id @default(autoincrement())
+  branchId       Int
+  senderRole     String
+  senderName     String
+  senderEmail    String
+  body           String
+  isReadByOwner  Boolean  @default(false)
+  isReadByBranch Boolean  @default(false)
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  @@index([branchId, createdAt], map: "idx_internal_message_branch_created")
+}

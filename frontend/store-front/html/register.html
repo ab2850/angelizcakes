@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register · Angeliz Cakes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="../css/auth-pages.css">
+</head>
+<body>
+  <div class="connection-banner" id="authConnectionBanner" role="alert" hidden>
+    <span id="authConnectionText">Couldn't reach the server. Please check your internet connection and try again.</span>
+    <button type="button" class="connection-retry-btn" id="authRetryBtn">Try Again</button>
+  </div>
+
+  <div class="auth-floating-nav">
+    <a class="auth-back-pill" href="../index.html" aria-label="Back" title="Back">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </a>
+  </div>
+
+  <main class="auth-stage is-register" id="authStage" data-initial-mode="register">
+    <img class="auth-backdrop-photo" src="/assets/auth-backdrop.webp" alt="" aria-hidden="true">
+
+    <section class="auth-panel auth-panel-login" aria-labelledby="loginHeading">
+      <div class="auth-wave-stack" aria-hidden="true">
+        <img class="auth-wave-layer auth-wave-back" src="../../assets/837798088_1756551628905578_5850635575913182672_n.png" alt="">
+        <img class="auth-wave-layer auth-wave-mid" src="../../assets/833650664_3160286164165867_8630981412326353314_n.png" alt="">
+        <img class="auth-wave-layer auth-wave-lines" src="../../assets/830510182_1322213689878252_2612985515817503860_n.png" alt="">
+      </div>
+
+      <div class="auth-pane">
+        <h2 class="auth-heading" id="loginHeading">LOG IN</h2>
+        <p class="auth-status-msg" id="loginStatus" role="status" aria-live="polite"></p>
+        <form id="loginPageForm" class="auth-form">
+          <label class="auth-field">
+            <span>Email Address</span>
+            <input type="email" name="email" autocomplete="email" required placeholder="you@example.com">
+          </label>
+          <label class="auth-field">
+            <span>Password</span>
+            <input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password">
+          </label>
+          <button type="submit" class="auth-submit-btn">LOG IN</button>
+        </form>
+        <form id="resetPasswordPageForm" class="auth-form" hidden>
+          <label class="auth-field">
+            <span>Account Email</span>
+            <input type="email" name="resetEmail" autocomplete="email" required placeholder="you@example.com">
+          </label>
+          <div data-reset-confirm-fields hidden>
+            <label class="auth-field">
+              <span>6-Digit Reset Code</span>
+              <input type="text" name="resetCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit OTP" disabled>
+            </label>
+            <label class="auth-field">
+              <span>New Password (min. 12 characters)</span>
+              <input type="password" name="newPassword" minlength="12" autocomplete="new-password" placeholder="At least 12 characters" disabled>
+            </label>
+            <label class="auth-field">
+              <span>Confirm New Password</span>
+              <input type="password" name="confirmPassword" minlength="12" autocomplete="new-password" placeholder="Re-enter new password" disabled>
+            </label>
+          </div>
+          <button type="submit" class="auth-submit-btn" data-reset-submit>SEND RESET CODE</button>
+          <button type="button" class="auth-inline-link auth-link-btn" data-back-to-login style="margin-top:6px;">Back to Log In</button>
+        </form>
+        <div class="auth-links-row">
+          <button type="button" class="auth-inline-link auth-link-btn" data-forgot-password>Forgot password?</button>
+          <button type="button" class="auth-link-btn" data-switch-mode="register">REGISTER</button>
+        </div>
+        <div class="auth-other-block">
+          <p class="auth-other-label">OTHER LOG IN OPTIONS</p>
+          <div class="auth-social-circles">
+            <a class="auth-google-circle" href="/login/google" aria-label="Continue with Google (Passwordless)" title="Continue with Google (Passwordless)">
+              <i class="fa-brands fa-google" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-panel auth-panel-register" aria-labelledby="registerHeading">
+      <div class="auth-wave-stack" aria-hidden="true">
+        <img class="auth-wave-layer auth-wave-back" src="../../assets/837798088_1756551628905578_5850635575913182672_n.png" alt="">
+        <img class="auth-wave-layer auth-wave-mid" src="../../assets/833650664_3160286164165867_8630981412326353314_n.png" alt="">
+        <img class="auth-wave-layer auth-wave-lines" src="../../assets/830510182_1322213689878252_2612985515817503860_n.png" alt="">
+      </div>
+
+      <div class="auth-pane">
+        <h1 class="auth-heading" id="registerHeading">REGISTER</h1>
+        <p class="auth-status-msg" id="registerStatus" role="status" aria-live="polite"></p>
+        <form id="registerPageForm" class="auth-form">
+          <label class="auth-field">
+            <span>Full Name</span>
+            <input type="text" name="name" autocomplete="name" required placeholder="Juan Dela Cruz">
+          </label>
+          <label class="auth-field">
+            <span>Email Address</span>
+            <input type="email" name="email" autocomplete="email" required placeholder="you@example.com">
+          </label>
+          <div class="auth-row-2">
+            <label class="auth-field">
+              <span>Password</span>
+              <input type="password" name="password" autocomplete="new-password" minlength="12" required placeholder="Min. 12 chars">
+            </label>
+            <label class="auth-field">
+              <span>Confirm Password</span>
+              <input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" required placeholder="Re-enter">
+            </label>
+          </div>
+          <button type="submit" class="auth-submit-btn">REGISTER</button>
+          <label class="auth-agree-check">
+            <input type="checkbox" name="agreeTerms" required>
+            <span>I agree to <a href="../../shared/legal/terms-and-conditions.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="../../shared/legal/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
+        </form>
+        <p class="auth-switch-text">
+          Already have an account? <button type="button" class="auth-link-btn" data-switch-mode="login">Log in here.</button>
+        </p>
+        <div class="auth-other-block">
+          <p class="auth-other-label">OTHER OPTIONS</p>
+          <div class="auth-social-circles">
+            <a class="auth-google-circle" href="/login/google" aria-label="Continue with Google (Passwordless)" title="Continue with Google (Passwordless)">
+              <i class="fa-brands fa-google" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../shared/mutation-overlay.js"></script>
+  <script src="../js/auth-slider.js"></script>
+</body>
+</html>

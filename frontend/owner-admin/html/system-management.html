@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Management · Angeliz Cakes</title>
+<link rel="stylesheet" href="../css/system-management.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <h1 class="page-title">System Management</h1>
+    <p class="page-subtitle">Security, system settings, and activity logs.</p>
+  </header>
+
+  <section class="section">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">System Settings &amp; Main Branch <button class="btn btn-outline btn-sm" id="editSettings">Edit</button></div>
+        <div class="card-body">
+          <div class="row"><span class="muted">Business Name</span><span class="strong" id="set-business">Angeliz Cakes</span></div>
+          <div class="row"><span class="muted">Currency</span><span class="strong" id="set-currency">PHP (₱)</span></div>
+          <div class="row"><span class="muted">Timezone</span><span class="strong" id="set-timezone">Asia/Manila</span></div>
+          <div class="row"><span class="muted">Main Branch (Pick-up)</span><span class="strong" id="set-main-branch">Angeliz Cakes Main Branch</span></div>
+          <div class="row"><span class="muted">Pick-up Address</span><span class="strong" id="set-pickup-address" style="text-align:right;max-width:65%;">Brgy.18 Cabangan West Casa Erin Building Ground Flr. Brgy, 570 Rizal St, Old Albay District, Legazpi City, 4500 Albay</span></div>
+          <div class="row"><span class="muted">Contact Phone</span><span class="strong" id="set-contact-phone">0917-187-8820</span></div>
+          <div class="row"><span class="muted">Contact Email</span><span class="strong" id="set-contact-email">maeguiriba@gmail.com</span></div>
+          <div class="row"><span class="muted">Operating Hours</span><span class="strong" id="set-operating-hours">8am-8pm (Mon-Sat) 8am-6pm (Sun)</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Security &amp; Access <button class="btn btn-outline btn-sm" id="manageSecurity">Manage</button></div>
+        <div class="card-body">
+          <div class="row"><span class="muted">Two-Factor Authentication</span><span class="badge badge-teal" id="sec-twofa">None</span></div>
+          <div class="row"><span class="muted">Failed Login Lockout</span><span class="strong" id="sec-lockout">After 5 failed attempts</span></div>
+          <div class="row"><span class="muted">Trusted Devices</span><span class="strong" id="sec-sessions">0 devices</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">Admin Accounts</div>
+      <div class="account-table-wrap">
+        <table class="account-table">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Branch</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="systemAdminRows">
+            <tr><td class="strong">Super Admin</td><td id="systemOwnerEmail">—</td><td>All branches</td><td><span class="badge badge-teal">Active</span></td><td><button class="btn btn-outline btn-sm" id="manageDevices" type="button">Manage Device</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">Session &amp; Location Tracking</div>
+      <div class="account-table-wrap">
+        <table class="account-table">
+          <thead>
+            <tr><th>Account</th><th>Role</th><th>Result</th><th>Location</th><th>Device</th><th>Time</th></tr>
+          </thead>
+          <tbody id="systemSessionRows">
+            <tr><td colspan="6" class="muted">Loading session locations…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">Activity Logs</div>
+      <div class="card-body" id="systemAuditLogList">
+        <div class="log-row"><span class="muted">Loading activity logs…</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modalTitle">Title</h2>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" id="modalCancel">Cancel</button>
+      <button class="btn btn-teal" id="modalSave">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../js/system-management.js"></script>
+</body>
+</html>

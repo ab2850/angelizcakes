@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales &amp; Financial Reports · Angeliz Cakes</title>
+<link rel="stylesheet" href="../css/sales-financial-reports.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Sales &amp; Financial Reports</h1>
+      <p class="page-subtitle">All branches · All channels · Custom cakes, grazing tables, food bundles &amp; party packages</p>
+    </div>
+    <div class="flex gap-8" style="align-items:center; flex-wrap:wrap;">
+      <button class="btn btn-teal btn-sm" id="exportSalesCsvBtn" type="button">Export CSV</button>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="grid grid-4">
+      <div class="card">
+        <div class="kpi-label">Overall Total Sales</div>
+        <div class="kpi-tax-stack">
+          <div class="kpi-tax-line">
+            <span class="kpi-tax-key">Before Tax:</span>
+            <strong class="kpi-tax-val" id="kpiOverallBeforeTax">₱0.00</strong>
+          </div>
+          <div class="kpi-tax-line">
+            <span class="kpi-tax-key">BIR Taxed:</span>
+            <strong class="kpi-tax-val kpi-tax-net" id="kpiOverallTaxed">₱0.00</strong>
+          </div>
+        </div>
+        <div class="kpi-delta" id="kpiOverallDelta">Completed &amp; received sales · 2% BIR tax</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Custom Cakes</div>
+        <div class="kpi-value" id="kpiCakes">₱0</div>
+        <div class="kpi-delta" id="kpiCakesDelta">Completed &amp; received</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Overall Packages</div>
+        <div class="kpi-value" id="kpiPackages">₱0</div>
+        <div class="kpi-delta" id="kpiPackagesDelta">Paid &amp; completed</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">POS Sales</div>
+        <div class="kpi-value" id="kpiPosSales">₱0</div>
+        <div class="kpi-delta" id="kpiPosSalesDelta">Walk-in POS sales</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="grid" style="align-items:stretch;">
+      <div class="card">
+        <div class="card-title">
+          <span>Sales by Products and Services</span>
+          <div class="period-bar" id="periodBar">
+            <button class="btn active" data-period="today">Today</button>
+            <button class="btn" data-period="weekly">Weekly</button>
+            <button class="btn" data-period="monthly">Monthly</button>
+            <button class="btn" data-period="yearly">Yearly</button>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <svg id="lineChart" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet" aria-label="Sales by products and services grouped bar chart"></svg>
+        </div>
+
+        <div class="chart-legend" id="chartLegend">
+          <span class="legend-item"><span class="legend-dot" style="background:#E8A0B5;"></span>Custom Cakes</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0e9e8b;"></span>Grazing Tables</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#32d4be;"></span>Pastry Buffets</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#D47A97;"></span>Party Packages</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0a6357;"></span>Food Bundles</span>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card quarterly-tax-card">
+      <div class="card-title">
+        <span>Quarterly Sales &amp; Taxation <span class="sub">2% BIR Tax</span></span>
+        <select id="salesQuarterlyTaxYear" class="quarterly-year-select" aria-label="Select year for quarterly sales and taxation"></select>
+      </div>
+      <div class="quarterly-tax-grid" id="salesQuarterlyTaxGrid"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="grid" style="align-items:stretch;">
+      <div class="card">
+        <div class="card-title">Sales Comparison</div>
+        <div class="comparison-grid">
+          <div class="comparison-item">
+            <div class="comparison-label">
+              <span>Today vs Yesterday</span>
+              <span class="badge badge-teal" id="compDayBadge">0%</span>
+            </div>
+            <div class="comparison-row">
+              <span class="muted"><i class="comparison-key comparison-key-current"></i>Today</span>
+              <span class="comparison-value" id="compTodayVal">₱0</span>
+            </div>
+            <div class="comparison-row">
+              <span class="muted"><i class="comparison-key comparison-key-previous"></i>Yesterday</span>
+              <span class="comparison-value" id="compYesterdayVal">₱0</span>
+            </div>
+            <div class="progress" style="margin-top:6px;"><span id="compTodayBar" style="width:0%"></span></div>
+            <div class="progress" style="margin-top:4px;"><span id="compYesterdayBar" style="width:0%;background:linear-gradient(90deg,#D47A97,#E8A0B5);"></span></div>
+            <div class="comparison-delta" id="compDayDelta">₱0 (0%)</div>
+          </div>
+
+          <div class="comparison-item">
+            <div class="comparison-label">
+              <span>This Month vs Last Month</span>
+              <span class="badge badge-teal" id="compMonthBadge">0%</span>
+            </div>
+            <div class="comparison-row">
+              <span class="muted"><i class="comparison-key comparison-key-current"></i>This Month</span>
+              <span class="comparison-value" id="compThisMonthVal">₱0</span>
+            </div>
+            <div class="comparison-row">
+              <span class="muted"><i class="comparison-key comparison-key-previous"></i>Last Month</span>
+              <span class="comparison-value" id="compLastMonthVal">₱0</span>
+            </div>
+            <div class="progress" style="margin-top:6px;"><span id="compThisMonthBar" style="width:0%"></span></div>
+            <div class="progress" style="margin-top:4px;"><span id="compLastMonthBar" style="width:0%;background:linear-gradient(90deg,#D47A97,#E8A0B5);"></span></div>
+            <div class="comparison-delta" id="compMonthDelta">₱0 (0%)</div>
+          </div>
+
+          <div class="comparison-item">
+            <div class="comparison-label">
+              <span>This Year vs Last Year</span>
+              <span class="badge badge-teal" id="compYearBadge">0%</span>
+            </div>
+            <div class="comparison-row">
+              <span class="muted"><i class="comparison-key comparison-key-current"></i>This Year (YTD)</span>
+              <span class="comparison-value" id="compThisYearVal">₱0</span>
+            </div>
+            <div class="comparison-row">
+              <span class="muted"><i class="comparison-key comparison-key-previous"></i>Last Year (YTD)</span>
+              <span class="comparison-value" id="compLastYearVal">₱0</span>
+            </div>
+            <div class="progress" style="margin-top:6px;"><span id="compThisYearBar" style="width:0%"></span></div>
+            <div class="progress" style="margin-top:4px;"><span id="compLastYearBar" style="width:0%;background:linear-gradient(90deg,#D47A97,#E8A0B5);"></span></div>
+            <div class="comparison-delta" id="compYearDelta">₱0 (0%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>Top-Selling Products and Services</span>
+        <span class="badge badge-blue">Inventory &amp; Menu Planning</span>
+      </div>
+      <div class="table-wrap top-products-wrap">
+        <table class="table" style="min-width:680px;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product / Offering</th>
+              <th>Category</th>
+              <th>Units Sold</th>
+              <th>Sales</th>
+              <th>Trend</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="6" class="muted">Loading top-selling products and services…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted" style="margin-top:10px; font-size:12px;">Ranked by sales. Shows units sold and total sales per product — helps the owner decide what to promote, stock up, or retire.</p>
+    </div>
+  </section>
+</main>
+
+<script src="../js/sales-financial-reports.js"></script>
+</body>
+</html>

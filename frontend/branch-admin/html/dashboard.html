@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Angeliz Cakes</title>
+
+
+  <link rel="stylesheet" href="../css/dashboard.css">
+
+</head>
+<body>
+<main class="page page-main">
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-sub">A quick view of branch sales, orders, bookings, and inventory health.</p>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+
+    <div class="kpi-card teal">
+      <div class="kpi-head">
+        <span class="kpi-label">Custom Cake Orders</span>
+        <div class="kpi-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M12 12V9.5"/><circle cx="12" cy="7.5" r="1.6"/></svg></div>
+      </div>
+      <div class="kpi-value" id="kpiCustomCakes">0 <span class="unit">orders</span></div>
+      <div class="kpi-foot" id="kpiCustomCakesFoot">Loading…</div>
+    </div>
+
+    <div class="kpi-card plum">
+      <div class="kpi-head">
+        <span class="kpi-label">Packages &amp; Bundles</span>
+        <div class="kpi-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 13h18M12 8v13"/><path d="M12 8S9.5 3 7.5 4.5 9.8 8 12 8zM12 8s2.5-5 4.5-3.5S14.2 8 12 8z"/></svg></div>
+      </div>
+      <div class="kpi-value" id="kpiPackages">0 <span class="unit">combined</span></div>
+      <div class="kpi-foot" id="kpiPackagesFoot">Loading…</div>
+    </div>
+
+  </div>
+
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="card-head sales-comparison-head">
+        <div class="sales-comparison-title-row">
+          <div class="card-title">Sales Comparison</div>
+          <div class="seg" role="group" aria-label="Sales period">
+            <button class="seg-btn active" data-range="weekly" type="button">Weekly</button>
+            <button class="seg-btn" data-range="monthly" type="button">Monthly</button>
+            <button class="seg-btn" data-range="yearly" type="button">Yearly</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="today-strip">
+        <div class="today-top">
+          <span class="today-label">Today</span>
+          <span class="today-value" id="todaySalesVal">₱0</span>
+          <span class="today-note" id="todaySalesNote">0.0% vs yesterday</span>
+        </div>
+        <div class="mini-row">
+          <span class="mini-label">Today</span>
+          <div class="mini-track"><div class="mini-fill" id="todayBar" style="width:0%;background:var(--grad-pink)"></div></div>
+          <span class="mini-amt" id="todayAmt">₱0</span>
+        </div>
+        <div class="mini-row">
+          <span class="mini-label">Yesterday</span>
+          <div class="mini-track"><div class="mini-fill" id="yesterdayBar" style="width:0%;background:var(--grad-blue)"></div></div>
+          <span class="mini-amt" id="yesterdayAmt">₱0</span>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--grad-pink)"></span> <span id="salesCurrentLegend">This week</span></span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--grad-blue)"></span> <span id="salesPreviousLegend">Last week</span></span>
+      </div>
+
+      <div id="salesCompare" aria-live="polite"></div>
+    </div>
+
+    <div class="card stock-alerts-card">
+      <div class="card-title">Stock Alerts</div>
+
+      <div class="alerts-cols">
+        <div>
+          <div class="sub-head">
+            <span>Expiring soon · ready-made</span>
+            <span class="badge low" id="expiringCountBadge">0 items</span>
+          </div>
+          <div class="alert-list" id="expiringAlertList">
+            <div class="alert-item"><span>Loading expiring stock…</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sub-head">
+            <span>Out of stock</span>
+            <span class="badge out" id="outOfStockCountBadge">0 items</span>
+          </div>
+          <div class="alert-list" id="outOfStockAlertList">
+            <div class="alert-item"><span>Loading stock levels…</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="card-title">Top Customer</div>
+      <div id="topCustomerPanel">
+        <div class="hl-sub">Loading branch customer activity…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Top Selling Product</div>
+      <div id="topProductPanel">
+        <div class="hl-sub">Loading branch product sales…</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card stack">
+    <div class="card-head customer-feedback-head">
+      <div class="card-title">Customer Feedback</div>
+      <div class="fb-top">
+        <div class="fb-score" id="fbScore">0.0</div>
+        <div>
+          <div class="fb-stars" id="fbStars"></div>
+          <div class="fb-sub" id="fbSub">No ratings recorded yet</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="fbRows"></div>
+  </div>
+
+</main>
+<script src="../js/dashboard.js"></script>
+</body>
+</html>

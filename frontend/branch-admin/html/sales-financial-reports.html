@@ -1,0 +1,175 @@
+<main class="page page-main">
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Sales &amp; Financial Report</h1>
+      <p class="page-sub">Branch-specific sales, product performance, and transaction records — everything you need to monitor daily operations and submit accurate reports to the owner.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn-primary" id="submitReportBtn" type="button">
+        <svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+        Submit Report
+      </button>
+      <button class="btn-ghost" id="exportBtn" type="button">
+        <svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        Export CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-head">
+        <span class="kpi-label">Total Branch Sales</span>
+        <div class="kpi-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      </div>
+      <div class="kpi-value" id="kpiSales">₱0</div>
+      <div class="kpi-foot"><span id="kpiSalesTrend" class="kpi-trend">—</span><span>vs. previous period</span></div>
+    </div>
+
+    <div class="kpi-card blue">
+      <div class="kpi-head">
+        <span class="kpi-label">Top Product (Units Sold)</span>
+        <div class="kpi-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
+      </div>
+      <div class="kpi-value" id="kpiTopProduct">—</div>
+      <div class="kpi-foot"><span id="kpiTopProductVal">—</span><span>units sold</span></div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="strip-card">
+      <div class="strip-label">POS / Walk-in Sales</div>
+      <div class="strip-value" id="stripPos">₱0</div>
+      <div class="strip-foot">This branch POS transactions</div>
+    </div>
+    <div class="strip-card">
+      <div class="strip-label">Web Sales</div>
+      <div class="strip-value" id="stripWeb">₱0</div>
+      <div class="strip-foot">Website cakes &amp; package bookings</div>
+    </div>
+    <div class="strip-card">
+      <div class="strip-label">Avg. Daily Sales</div>
+      <div class="strip-value" id="stripAvgDay">₱0</div>
+      <div class="strip-foot">Across selected period</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <div>
+        <div class="section-title">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Sales Trend
+        </div>
+        <div class="section-sub">POS and Web sales over time</div>
+      </div>
+      <div class="chart-period-pills" id="periodPills">
+        <button class="chart-period-pill" data-period="today">Today</button>
+        <button class="chart-period-pill active" data-period="week">Weekly</button>
+        <button class="chart-period-pill" data-period="month">Monthly</button>
+        <button class="chart-period-pill" data-period="year">Yearly</button>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="chart-wrap">
+        <canvas id="salesChart"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#C56F91;"></span> POS / Walk-in</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#0e9e8b;"></span> Web</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <div>
+        <div class="section-title">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Top-Selling POS Products
+        </div>
+        <div class="section-sub">Top 5 branch POS sellers for the selected period</div>
+      </div>
+      <span class="status-badge badge-blue" id="tableCount">0 items</span>
+    </div>
+    <div class="section-body" style="padding:0;">
+      <div class="table-wrap">
+        <table class="data-table" id="productTable">
+          <thead>
+            <tr>
+              <th style="width:36%">Product</th>
+              <th style="width:20%">Category</th>
+              <th style="width:14%" class="num">Units Sold</th>
+              <th style="width:16%" class="num">Total Sales</th>
+              <th style="width:14%">Contribution</th>
+            </tr>
+          </thead>
+          <tbody id="productBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="productEmpty">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <strong>No matching sales records</strong>
+      </div>
+    </div>
+  </div>
+
+  <section class="sbr-card">
+    <div class="sbr-card-head">
+      <div>
+        <h2 class="sbr-card-title">Submitted Daily Branch Reports</h2>
+        <p class="sbr-card-sub">Summary of reports submitted by this branch — click View for full details.</p>
+      </div>
+      <span class="sbr-count" id="branchSubmittedReportCount">0 reports</span>
+    </div>
+    <div class="sbr-table-wrap">
+      <table class="sbr-table">
+        <thead>
+          <tr>
+            <th>Report ID</th>
+            <th>Date</th>
+            <th>Products</th>
+            <th>Delivered</th>
+            <th>Sold</th>
+            <th>Waste</th>
+            <th>Expired</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="branchSubmittedReportRows">
+          <tr><td colspan="9" class="sbr-empty">Loading submitted reports…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div class="sbr-modal-overlay modal-overlay" id="branchReportViewModal" role="dialog" aria-modal="true" aria-labelledby="brViewTitle">
+  <div class="sbr-modal" role="document">
+    <div class="sbr-modal-head">
+      <div class="sbr-modal-head-top">
+        <div>
+          <h2 class="sbr-modal-title" id="brViewTitle">
+            <svg class="sbr-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            Branch Report Details
+          </h2>
+          <p class="sbr-modal-sub">Full daily inventory report submitted by this branch.</p>
+        </div>
+        <button type="button" class="sbr-modal-close" id="brViewCloseTop" aria-label="Close">×</button>
+      </div>
+      <div class="sbr-modal-meta" id="brViewMeta"></div>
+    </div>
+    <div class="sbr-modal-body" id="brViewContent"></div>
+    <div class="sbr-modal-foot">
+      <div class="sbr-modal-foot-meta" id="brViewFootMeta"></div>
+      <div class="sbr-modal-foot-actions">
+        <button type="button" class="sbr-btn" id="brViewCloseFoot">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>

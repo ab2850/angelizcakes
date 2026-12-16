@@ -1,0 +1,172 @@
+@import url("../owner-admin/index.css");
+
+#ownerAdminViewMount .page-main,
+#ownerAdminViewMount .page.daily-report-page {
+  min-width: 0;
+  max-width: 1440px !important;
+  margin: 0 auto !important;
+  padding: 32px !important;
+}
+
+#ownerAdminViewMount .page-head {
+  margin-bottom: 24px !important;
+}
+
+#ownerAdminViewMount .page-title,
+#ownerAdminViewMount .report-title-main {
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif !important;
+  font-size: 28px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  background: linear-gradient(90deg, #B85A7A, #7ee8db) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+#ownerAdminViewMount .page-sub,
+#ownerAdminViewMount .report-sub {
+  max-width: 720px;
+  margin: 4px 0 0;
+  color: #8B6B78;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+#ownerAdminViewMount .kpi-row {
+  gap: 16px !important;
+  margin-bottom: 24px !important;
+}
+
+#ownerAdminViewMount .kpi-card,
+#ownerAdminViewMount .panel,
+#ownerAdminViewMount .section-card,
+#ownerAdminViewMount .table-card,
+#ownerAdminViewMount .card,
+#ownerAdminViewMount .daily-report-page .report-shell,
+#ownerAdminViewMount .sbr-card {
+  border-radius: 20px;
+  border-color: #F5D5DE;
+  box-shadow: 0 4px 20px rgba(212, 122, 151, 0.06);
+}
+
+#ownerAdminViewMount .daily-report-page .report-shell,
+#ownerAdminViewMount .sbr-card {
+  max-width: 100% !important;
+}
+
+#ownerAdminViewMount .panel,
+#ownerAdminViewMount .section-card {
+  margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+  #ownerAdminViewMount .page-main,
+  #ownerAdminViewMount .page.daily-report-page {
+    padding: 16px 12px 32px !important;
+  }
+  #ownerAdminViewMount .page-head {
+    margin-bottom: 18px !important;
+  }
+  #ownerAdminViewMount .page-title,
+  #ownerAdminViewMount .report-title-main {
+    font-size: 22px !important;
+  }
+  #ownerAdminViewMount .kpi-card,
+  #ownerAdminViewMount .panel,
+  #ownerAdminViewMount .section-card,
+  #ownerAdminViewMount .table-card,
+  #ownerAdminViewMount .card,
+  #ownerAdminViewMount .sbr-card {
+    border-radius: 16px;
+  }
+}
+
+.ac-link.ac-logout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #b91c1c;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.ac-link.ac-logout:hover {
+  background: linear-gradient(135deg, #fee2e2, #fce4ea);
+  color: #b91c1c;
+}
+
+.ac-link.ac-logout {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@keyframes ba-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.ba-skel {
+  background: linear-gradient(90deg, #f5e2e8 25%, #fff5f8 50%, #f5e2e8 75%);
+  background-size: 200% 100%;
+  animation: ba-shimmer 1.45s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.ba-skeleton-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px;
+  display: grid;
+  gap: 22px;
+}
+
+.ba-skeleton-head {
+  display: grid;
+  gap: 8px;
+}
+
+.ba-skeleton-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ba-skeleton-card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #f5d5de;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(212, 122, 151, 0.05);
+}
+
+.ba-skeleton-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid #fdf0f3;
+}
+
+@media (max-width: 768px) {
+  .ba-skeleton-page {
+    padding: 20px 16px;
+  }
+  .ba-skeleton-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-skel {
+    animation: none;
+  }
+}

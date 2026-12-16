@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Angeliz Cakes</title>
+<link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle">A clear overview of your business — sales, branches, customers, and alerts.</p>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-teal btn-sm" id="exportDashboardReportBtn" type="button">Export Report</button>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="grid grid-4">
+      <div class="card">
+        <div class="kpi-label">Total Sales</div>
+        <div class="kpi-tax-stack">
+          <div class="kpi-tax-line">
+            <span class="kpi-tax-key">Before Tax:</span>
+            <strong class="kpi-tax-val" id="dashTotalSalesBeforeTax">₱0.00</strong>
+          </div>
+          <div class="kpi-tax-line">
+            <span class="kpi-tax-key">BIR Taxed:</span>
+            <strong class="kpi-tax-val kpi-tax-net" id="dashTotalSalesTaxed">₱0.00</strong>
+          </div>
+        </div>
+        <div class="kpi-delta" id="dashTotalSalesDelta">Overall sales · 2% BIR tax</div>
+      </div>
+      <div class="card"><div class="kpi-label">Total Booking</div><div class="kpi-value" id="dashTotalOrders">0</div><div class="kpi-delta" id="dashTotalOrdersDelta">Across all branches</div></div>
+      <div class="card">
+        <div class="kpi-label">Top Customers</div>
+        <div class="kpi-value" id="dashTopCustomers">0</div>
+        <div class="kpi-delta">Registered customers with orders</div>
+      </div>
+      <div class="card"><div class="kpi-label">Active Promotions</div><div class="kpi-value" id="dashActivePromos" style="font-size:13px;font-weight:600;line-height:1.45;max-height:76px;overflow-y:auto;">None</div><div class="kpi-delta" id="dashActivePromosDelta">Affected products &amp; services</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        Total Sales by Branch &amp; Channel
+        <div class="chart-tabs">
+          <button class="chart-tab active" onclick="switchSales('weekly',this)">Weekly</button>
+          <button class="chart-tab" onclick="switchSales('monthly',this)">Monthly</button>
+          <button class="chart-tab" onclick="switchSales('yearly',this)">Yearly</button>
+        </div>
+      </div>
+
+      <div class="chart-summary" id="salesSummary"></div>
+
+      <div class="dashboard-chart-box">
+        <svg id="salesLineChart" viewBox="0 0 900 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sales by branch and channel line chart"></svg>
+        <div class="chart-tooltip" id="salesChartTooltip" role="tooltip" hidden></div>
+      </div>
+
+      <div class="chart-legend">
+        <div class="legend-item"><span class="legend-line" style="background:#0e9e8b;"></span>Website</div>
+        <div class="legend-item"><span class="legend-line" style="background:#D47A97;"></span>POS / Walk-in</div>
+        <div class="legend-item" style="margin-left:auto;color:#9A4560;">
+          <span style="font-size:11px;">Click a branch to filter its channels</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card quarterly-tax-card">
+      <div class="card-title" style="flex-wrap:wrap;gap:10px;">
+        <span>Quarterly Sales &amp; Taxation <span class="sub">2% BIR Tax</span></span>
+        <select id="quarterlyTaxYear" class="quarterly-year-select" aria-label="Select year for quarterly sales and taxation"></select>
+      </div>
+      <div class="quarterly-tax-grid" id="quarterlyTaxGrid"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">Customer Feedback <span class="sub" id="dashFeedbackSub">Loading reviews…</span></div>
+        <div class="feedback-chart">
+          <div class="fb-col">
+            <button class="fb-bar" type="button" data-feedback-rating="5" data-review-count="0"
+                    aria-label="View feedback for 5-star rating, 0 reviews"
+                    style="height:4%;background:linear-gradient(180deg,#0e9e8b,#0b8575);">0</button>
+            <div class="fb-label">5 ★</div>
+          </div>
+          <div class="fb-col">
+            <button class="fb-bar" type="button" data-feedback-rating="4" data-review-count="0"
+                    aria-label="View feedback for 4-star rating, 0 reviews"
+                    style="height:4%;background:linear-gradient(180deg,#32d4be,#0e9e8b);">0</button>
+            <div class="fb-label">4 ★</div>
+          </div>
+          <div class="fb-col">
+            <button class="fb-bar" type="button" data-feedback-rating="3" data-review-count="0"
+                    aria-label="View feedback for 3-star rating, 0 reviews"
+                    style="height:4%;background:linear-gradient(180deg,#FCD34D,#F59E0B);">0</button>
+            <div class="fb-label">3 ★</div>
+          </div>
+          <div class="fb-col">
+            <button class="fb-bar" type="button" data-feedback-rating="2" data-review-count="0"
+                    aria-label="View feedback for 2-star rating, 0 reviews"
+                    style="height:4%;background:linear-gradient(180deg,#E8A0B5,#D47A97);">0</button>
+            <div class="fb-label">2 ★</div>
+          </div>
+          <div class="fb-col">
+            <button class="fb-bar" type="button" data-feedback-rating="1" data-review-count="0"
+                    aria-label="View feedback for 1-star rating, 0 reviews"
+                    style="height:4%;background:linear-gradient(180deg,#F87171,#B91C1C);">0</button>
+            <div class="fb-label">1 ★</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="flex justify-between"><span class="muted">Average Rating</span><span id="dashFeedbackAvg" style="font-weight:800;color: #9a4560;font-size:18px;">0.0 / 5.0</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ready-Made Products — Expiring Soon <span class="sub">Displayed at branch</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Product</th><th>Branch</th><th>Expiry</th><th>Qty</th></tr></thead>
+            <tbody id="expiringSoonRows">
+              <tr><td colspan="4" class="muted">Loading expiring inventory…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <dialog class="feedback-dialog" id="feedbackDialog"
+            aria-labelledby="feedbackDialogTitle" aria-describedby="feedbackDialogSummary">
+      <header class="feedback-dialog-header">
+        <div>
+          <h2 id="feedbackDialogTitle">Customer feedback</h2>
+          <p id="feedbackDialogSummary"></p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" id="feedbackDialogClose">Close</button>
+      </header>
+      <div class="feedback-dialog-list" id="feedbackDialogList"></div>
+    </dialog>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>Landing Page Gallery</span>
+        <span class="sub">Photos shown to customers on the website</span>
+        <button class="btn btn-teal btn-sm" id="addGalleryPhoto" type="button">+ Add Photo</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid">
+        <p class="muted">Loading portfolio images…</p>
+      </div>
+      <div id="galleryPagination" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap;" hidden>
+        <button class="btn btn-outline btn-sm" id="galleryPrevBtn" type="button">← Previous</button>
+        <span class="sub" id="galleryPageInfo" style="margin:0;"></span>
+        <button class="btn btn-outline btn-sm" id="galleryNextBtn" type="button">Next →</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="gallery-dialog" id="galleryDialog" aria-labelledby="galleryDialogTitle">
+  <div class="gallery-dialog-header">
+    <h2 id="galleryDialogTitle">Add Gallery Photo</h2>
+    <button class="btn btn-outline btn-sm" id="galleryDialogClose" type="button" aria-label="Close">Close</button>
+  </div>
+  <div class="gallery-dialog-body">
+    <label class="gallery-field" for="galleryTitle">Photo Title *
+      <input id="galleryTitle" type="text" placeholder="e.g. Sakura Birthday Cake" required>
+    </label>
+    <label class="gallery-field" for="galleryFile">Photo Upload *
+      <input id="galleryFile" type="file" accept="image/*" required>
+    </label>
+    <p class="gallery-form-status" id="galleryFormStatus" role="status" aria-live="polite"></p>
+  </div>
+  <div class="gallery-dialog-footer">
+    <button class="btn btn-outline" id="galleryDialogCancel" type="button">Cancel</button>
+    <button class="btn btn-teal" id="galleryDialogSave" type="button">Save Photo</button>
+  </div>
+</dialog>
+
+<script src="../js/dashboard.js"></script>
+</body>
+</html>

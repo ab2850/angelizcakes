@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore handcrafted celebration cakes, pastries, cafe favorites, and catering from Angeliz Cakes.">
+  <title>Angeliz Cakes | Handcrafted Celebration Cakes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preload" as="fetch" href="/api/v1/catalog" crossorigin="use-credentials">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&family=Great+Vibes&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body class="storefront-page">
+  <header class="navbar">
+    <a class="nav-brand" href="#home" aria-label="Angeliz Cakes home">
+      <img src="../assets/brand-logo.jpg" alt="Angeliz Cakes Logo" class="brand-logo-img" decoding="async" fetchpriority="high">
+      <span class="brand-text">
+        <span class="brand-title">ANGELIZ</span>
+        <span class="brand-subtitle">CAKES</span>
+      </span>
+    </a>
+
+    <nav class="nav-menu" id="navMenu" aria-label="Primary navigation">
+      <a href="#home" class="nav-link active">Home</a>
+      <div class="nav-dropdown">
+        <button class="nav-link nav-dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="navServicesMenu">
+          Services <i class="fa-solid fa-chevron-down nav-dropdown-caret" aria-hidden="true"></i>
+        </button>
+        <div class="nav-dropdown-menu" id="navServicesMenu">
+          <a href="#menu" class="nav-link nav-sublink">Cakes</a>
+          <a href="#customize" class="nav-link nav-sublink">Customize</a>
+          <a href="#services" class="nav-link nav-sublink">Food Packages</a>
+        </div>
+      </div>
+      <a href="#gallery" class="nav-link">Gallery</a>
+      <div class="nav-dropdown">
+        <button class="nav-link nav-dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="navAboutMenu">
+          About Us <i class="fa-solid fa-chevron-down nav-dropdown-caret" aria-hidden="true"></i>
+        </button>
+        <div class="nav-dropdown-menu" id="navAboutMenu">
+          <a href="#locations" class="nav-link nav-sublink">Visit Us</a>
+          <a href="#about" class="nav-link nav-sublink">Our Story</a>
+          <a href="#contact" class="nav-link nav-sublink">Get in Touch</a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-actions">
+      <div class="nav-search-box" id="navSearchBox">
+        <button class="nav-search-toggle" id="navSearchToggle" type="button" aria-label="Open search" aria-controls="headerSearch" aria-expanded="false">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        </button>
+        <input id="headerSearch" type="search" placeholder="Search treats..." aria-label="Search treats">
+        <div class="search-results" id="searchResults" role="list" aria-label="Matching treats" hidden></div>
+      </div>
+      <button class="nav-icon-btn" id="navFavIcon" type="button" aria-label="Open Favorites" aria-controls="favOverlay" aria-expanded="false">
+        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+        <span class="badge" id="favCount" hidden>0</span>
+      </button>
+      <button class="nav-icon-btn" id="navMsgIcon" type="button" aria-label="Message Owner or Branch" aria-controls="msgOverlay" aria-expanded="false" title="Messages">
+        <i class="fa-regular fa-comments" aria-hidden="true"></i>
+        <span class="badge" id="msgCount" hidden>0</span>
+      </button>
+      <div class="profile-nav-wrap">
+        <button class="nav-icon-btn profile-nav-btn" id="profileIcon" type="button" aria-label="Open customer profile" aria-controls="storefrontBodyMount" aria-expanded="false">
+          <i class="fa-regular fa-user" id="profileUserIcon" aria-hidden="true"></i>
+          <span class="profile-nav-initial" id="profileInitial" hidden></span>
+          <span class="badge profile-update-badge" id="profileUpdateBadge" hidden>0</span>
+        </button>
+        <span class="profile-nav-firstname" id="profileFirstName" hidden></span>
+      </div>
+    </div>
+
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation menu" aria-controls="navMenu" aria-expanded="false">
+      <i class="fa-solid fa-bars" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="storefront-connection-banner" id="storefrontConnectionBanner" role="alert" hidden>
+    <span id="storefrontConnectionText">Couldn't load data. Please check your internet connection and try again.</span>
+    <button type="button" class="storefront-retry-btn" id="storefrontRetryBtn">Try Again</button>
+  </div>
+
+  <div id="storefrontBodyMount" aria-busy="true">
+    <div class="sf-skeleton-page" aria-hidden="true">
+      <div class="sf-skeleton-hero">
+        <div class="sf-skeleton-hero-copy">
+          <div class="sf-skel sf-skel-pill" style="width:140px;height:22px;"></div>
+          <div class="sf-skel sf-skel-line" style="width:82%;height:42px;"></div>
+          <div class="sf-skel sf-skel-line" style="width:65%;height:42px;"></div>
+          <div class="sf-skel sf-skel-line" style="width:90%;height:16px;margin-top:8px;"></div>
+          <div class="sf-skel sf-skel-line" style="width:72%;height:16px;"></div>
+          <div class="sf-skeleton-actions">
+            <div class="sf-skel sf-skel-pill" style="width:150px;height:44px;"></div>
+            <div class="sf-skel sf-skel-pill" style="width:140px;height:44px;"></div>
+          </div>
+        </div>
+        <div class="sf-skel sf-skeleton-hero-media"></div>
+      </div>
+      <div class="sf-skeleton-section">
+        <div class="sf-skel sf-skel-line" style="width:220px;height:28px;margin:0 auto 22px;"></div>
+        <div class="sf-skeleton-grid">
+          <div class="sf-skeleton-card"><div class="sf-skel sf-skeleton-card-img"></div><div class="sf-skel sf-skel-line" style="width:72%;height:18px;"></div><div class="sf-skel sf-skel-line" style="width:92%;height:13px;"></div><div class="sf-skel sf-skel-line" style="width:45%;height:16px;"></div></div>
+          <div class="sf-skeleton-card"><div class="sf-skel sf-skeleton-card-img"></div><div class="sf-skel sf-skel-line" style="width:68%;height:18px;"></div><div class="sf-skel sf-skel-line" style="width:88%;height:13px;"></div><div class="sf-skel sf-skel-line" style="width:42%;height:16px;"></div></div>
+          <div class="sf-skeleton-card"><div class="sf-skel sf-skeleton-card-img"></div><div class="sf-skel sf-skel-line" style="width:76%;height:18px;"></div><div class="sf-skel sf-skel-line" style="width:85%;height:13px;"></div><div class="sf-skel sf-skel-line" style="width:48%;height:16px;"></div></div>
+          <div class="sf-skeleton-card"><div class="sf-skel sf-skeleton-card-img"></div><div class="sf-skel sf-skel-line" style="width:64%;height:18px;"></div><div class="sf-skel sf-skel-line" style="width:90%;height:13px;"></div><div class="sf-skel sf-skel-line" style="width:40%;height:16px;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-col brand-col">
+        <div class="nav-brand white">
+          <img src="../assets/brand-logo.jpg" alt="Angeliz Cakes Logo" class="brand-logo-img" loading="lazy" decoding="async">
+          <div class="brand-text">
+            <span class="brand-title">ANGELIZ</span>
+            <span class="brand-subtitle">CAKES</span>
+          </div>
+        </div>
+        <p class="footer-tagline">Handcrafted cakes and sweets for every celebration in Albay.</p>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-heading">EXPLORE</h4>
+        <ul class="footer-links">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#menu">Cakes</a></li>
+          <li><a href="#customize">Customize Cake</a></li>
+          <li><a href="#contact">Get in Touch</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-heading">VISIT &amp; CONTACT</h4>
+        <ul class="contact-list">
+          <li><span class="sf-skel sf-skel-line" style="display:inline-block;width:78%;height:12px;" aria-hidden="true"></span></li>
+          <li><span class="sf-skel sf-skel-line" style="display:inline-block;width:62%;height:12px;" aria-hidden="true"></span></li>
+          <li><span class="sf-skel sf-skel-line" style="display:inline-block;width:54%;height:12px;" aria-hidden="true"></span></li>
+          <li><span class="sf-skel sf-skel-line" style="display:inline-block;width:68%;height:12px;" aria-hidden="true"></span></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-heading">WE ACCEPT</h4>
+        <div class="payment-badges-grid" aria-label="Available payment methods">
+          <span class="payment-badge"><img src="../assets/payment-gcash.svg" alt="" loading="lazy" decoding="async"><span>GCash</span></span>
+          <span class="payment-badge"><img src="../assets/payment-maya.svg" alt="" loading="lazy" decoding="async"><span>Maya</span></span>
+          <span class="payment-badge"><img src="../assets/payment-qrph.svg" alt="" loading="lazy" decoding="async"><span>QRPh</span></span>
+          <span class="payment-badge"><img src="../assets/payment-tonik.png" alt="" loading="lazy" decoding="async"><span>Tonik</span></span>
+          <span class="payment-badge"><img src="../assets/payment-bpi.svg" alt="" loading="lazy" decoding="async"><span>BPI</span></span>
+          <span class="payment-badge"><img src="../assets/payment-gotyme.svg" alt="" loading="lazy" decoding="async"><span>GoTyme</span></span>
+          <span class="payment-badge"><img src="../assets/payment-maribank.png" alt="" loading="lazy" decoding="async"><span>MariBank</span></span>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Angeliz Cakes. All Rights Reserved | Sweetness made simple.</p>
+      <div class="footer-legal-links">
+        <a href="../shared/legal/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="../shared/legal/terms-and-conditions.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="panel-overlay" id="favOverlay" aria-hidden="true">
+    <aside class="side-panel" role="dialog" aria-modal="true" aria-labelledby="favoritesTitle">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-eyebrow">Saved for later</p>
+          <h2 id="favoritesTitle">Your Favorites</h2>
+        </div>
+        <button class="panel-close" type="button" data-close-panel aria-label="Close favorites">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="favorites-list" id="favItemsList" aria-live="polite"></div>
+      <a class="panel-action" href="#menu">Browse the menu</a>
+    </aside>
+  </div>
+
+  <script src="../shared/mutation-overlay.js"></script>
+  <script src="../shared/image-optimizer.js"></script>
+  <div class="panel-overlay" id="msgOverlay" aria-hidden="true">
+    <aside class="side-panel" role="dialog" aria-modal="true" aria-labelledby="msgDrawerTitle">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-eyebrow">Direct Messages</p>
+          <h2 id="msgDrawerTitle">Message Us</h2>
+        </div>
+        <button class="panel-close" type="button" data-close-msg-panel aria-label="Close Messages">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div style="padding:12px 16px;border-bottom:1px solid #f5d5de;">
+        <label style="display:block;font-size:0.78rem;font-weight:700;color:#5a4048;margin-bottom:4px;" for="sfMsgRecipientSelect">Send to</label>
+        <select id="sfMsgRecipientSelect" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #f5d5de;font:inherit;color:#3a2830;background:#fff;">
+          <option value="owner">Owner (Main Cake Shop)</option>
+        </select>
+      </div>
+      <div id="sfMsgThreadList" style="flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+        <p style="font-size:0.86rem;color:#6b5058;">Sign in to message the owner or a branch directly.</p>
+      </div>
+      <form id="sfMsgSendForm" style="padding:12px 16px;border-top:1px solid #f5d5de;display:flex;gap:8px;">
+        <input id="sfMsgInput" type="text" aria-label="Type your message" placeholder="Type your message…" maxlength="1000" required style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #f5d5de;font:inherit;">
+        <button type="submit" style="padding:9px 14px;border:0;border-radius:10px;background:#8c4e60;color:#fff;font-weight:700;cursor:pointer;">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <script src="js/storefront-api.js"></script>
+  <script src="storefront-ajax.js"></script>
+</body>
+</html>

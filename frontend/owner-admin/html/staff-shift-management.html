@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Shift Management · Angeliz Cakes</title>
+<link rel="stylesheet" href="../css/staff-shift-management.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Staff Shift Management</h1>
+      <p class="page-subtitle">View-only overview of branch staff shift schedules and handover reports across all branches.</p>
+    </div>
+    <span class="badge badge-blue">View Only</span>
+  </header>
+
+  <section class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Handovers</span>
+        <strong class="kpi-value" id="oaShiftKpiTotal">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pending Acknowledgment</span>
+        <strong class="kpi-value kpi-amber" id="oaShiftKpiPending">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Acknowledged</span>
+        <strong class="kpi-value kpi-teal" id="oaShiftKpiAck">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Reported Sales</span>
+        <strong class="kpi-value" id="oaShiftKpiSales">₱0</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>Latest Shift Handover</span>
+        <span class="badge badge-amber" id="oaHandoverBadge">Loading…</span>
+      </div>
+      <div class="handover-grid">
+        <div class="handover-box">
+          <div class="handover-title">Outgoing Staff Report</div>
+          <div class="handover-row"><span class="muted">Branch</span><span class="strong" id="oaOutBranch">—</span></div>
+          <div class="handover-row"><span class="muted">Staff Member</span><span class="strong" id="oaOutStaff">—</span></div>
+          <div class="handover-row"><span class="muted">Shift Date</span><span class="strong" id="oaOutDate">—</span></div>
+          <div class="handover-row"><span class="muted">Shift Time</span><span class="strong" id="oaOutTime">—</span></div>
+          <div class="handover-row"><span class="muted">POS Transactions</span><span class="strong" id="oaOutTx">0</span></div>
+          <div class="handover-row"><span class="muted">Total Sales Collected</span><span class="strong" id="oaOutSales">₱0</span></div>
+          <div class="handover-row"><span class="muted">Pending Inquiries</span><span class="strong" id="oaOutInquiries">0</span></div>
+          <div class="handover-row"><span class="muted">Inventory Summary</span><span class="strong" id="oaOutInventory">—</span></div>
+          <div class="handover-cta">
+            <button class="btn btn-outline btn-sm" id="oaViewLatestReportBtn" type="button" disabled>View Full Report</button>
+          </div>
+        </div>
+
+        <div class="handover-box">
+          <div class="handover-title">Incoming Staff Confirmation</div>
+          <div class="handover-row"><span class="muted">Incoming Staff</span><span class="strong" id="oaInStaff">—</span></div>
+          <div class="handover-row"><span class="muted">Pending Orders</span><span class="strong" id="oaInOrders">0</span></div>
+          <div class="handover-row"><span class="muted">POS Sales Status</span><span class="badge badge-muted" id="oaInPosCheck">No Data</span></div>
+          <div class="handover-row"><span class="muted">Inventory Status</span><span class="badge badge-muted" id="oaInInvCheck">No Data</span></div>
+          <div class="handover-row"><span class="muted">Pending Orders Check</span><span class="badge badge-muted" id="oaInOrderCheck">No Data</span></div>
+          <div class="handover-row"><span class="muted">Confirmation Status</span><span class="badge badge-muted" id="oaInAckStatus">—</span></div>
+          <div class="handover-note" id="oaOutRemarks">No handover remarks recorded yet.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>Branch Shift Handover History</span>
+        <div class="toolbar">
+          <input type="search" id="oaShiftSearch" class="filter-input" placeholder="Search staff, branch, or notes…" aria-label="Search shift handovers">
+          <select id="oaShiftBranchFilter" class="filter-select" aria-label="Filter by branch">
+            <option value="">All Branches</option>
+          </select>
+          <select id="oaShiftStatusFilter" class="filter-select" aria-label="Filter by status">
+            <option value="">All Statuses</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="pending">Pending</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="shift-table">
+          <thead>
+            <tr>
+              <th>Branch</th>
+              <th>Outgoing Staff</th>
+              <th>Incoming Staff</th>
+              <th>Date</th>
+              <th>Shift Time</th>
+              <th class="num">POS Txns</th>
+              <th class="num">Total Sales</th>
+              <th>Status</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody id="oaShiftHistoryBody">
+            <tr><td colspan="9" class="muted">Loading shift handovers…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="oaShiftReportModal" role="dialog" aria-modal="true" aria-labelledby="oaShiftReportTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="oaShiftReportTitle">Shift Handover Report</h2>
+        <p class="modal-sub" id="oaShiftReportSubtitle"></p>
+      </div>
+    </div>
+    <div class="modal-body" id="oaShiftReportBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" id="oaShiftReportDone" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/staff-shift-management.js"></script>
+</body>
+</html>

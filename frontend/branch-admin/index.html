@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fdf0f3">
+  <title>Branch Admin · Angeliz Cakes</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div id="ownerAdminApp" class="sidebar-expanded">
+    <header id="ownerAdminHeader" class="owner-admin-header">
+      <div class="owner-admin-header-left">
+        <button class="ac-toggle" id="acToggle" type="button"
+                aria-controls="ac-sidebar" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <time id="ownerAdminCurrentDate" class="owner-admin-date"></time>
+      </div>
+      <div class="owner-admin-header-right">
+        <button class="owner-admin-icon-button" id="branchAdminCalendarButton" type="button"
+                aria-label="Open Bookings Calendar" title="Scheduled Orders &amp; Bookings Calendar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </button>
+        <button class="owner-admin-icon-button" type="button" aria-label="Notifications"
+                aria-describedby="branchAdminNotificationTooltip" data-header-tooltip>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          <span class="owner-admin-tooltip" id="branchAdminNotificationTooltip" role="tooltip" hidden>No new notifications</span>
+        </button>
+        <button class="owner-admin-icon-button" id="branchAdminCommunicationButton" type="button"
+                aria-label="Open messages" aria-haspopup="dialog"
+                aria-describedby="branchAdminCommunicationTooltip" data-header-tooltip>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+          <span class="owner-admin-tooltip" id="branchAdminCommunicationTooltip" role="tooltip" hidden>No new messages</span>
+        </button>
+        <div class="owner-admin-profile" aria-label="Branch manager profile">
+          <span class="owner-admin-profile-name" title="Angeliz Cakes">Angeliz Cakes</span>
+          <span class="owner-admin-profile-role">Branch Manager</span>
+        </div>
+      </div>
+    </header>
+
+    <button id="acSidebarBackdrop" class="ac-sidebar-backdrop" type="button"
+            aria-label="Close navigation menu" hidden></button>
+
+    <div id="ownerAdminSidebarMount" aria-label="Branch navigation">
+      <aside id="ac-sidebar" class="ac-sidebar pinned">
+        <div class="ac-profile-header">
+          <div class="ac-avatar-wrap">
+            <div class="ac-avatar-inner">
+              <div class="ac-avatar-initials">BM</div>
+            </div>
+          </div>
+          <div class="ac-profile-text">
+            <h2 class="ac-name">Branch Manager</h2>
+            <span class="ac-role">Branch Manager</span>
+          </div>
+        </div>
+
+        <nav class="ac-nav" aria-label="Branch Admin pages">
+          <div class="ac-nav-label">Overview</div>
+          <a href="#dashboard" class="ac-link" data-admin-view="dashboard">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span class="ac-label">Dashboard</span>
+          </a>
+
+          <div class="ac-nav-label">Operations</div>
+          <a href="#order-management" class="ac-link" data-admin-view="order-management">
+            <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+            <span class="ac-label">Order &amp; Booking Management</span>
+          </a>
+          <a href="#customer-records" class="ac-link" data-admin-view="customer-records">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11"/></svg>
+            <span class="ac-label">Customer Records</span>
+          </a>
+          <a href="#branch-inventory" class="ac-link" data-admin-view="branch-inventory">
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+            <span class="ac-label">Branch Inventory</span>
+          </a>
+          <a href="#pos-terminal" class="ac-link" data-admin-view="pos-terminal">
+            <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h12"/></svg>
+            <span class="ac-label">POS Terminal</span>
+          </a>
+
+          <div class="ac-nav-label">Insights</div>
+          <a href="#sales-financial-reports" class="ac-link" data-admin-view="sales-financial-reports">
+            <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+            <span class="ac-label">Sales &amp; Financial Reports</span>
+          </a>
+
+          <div class="ac-nav-label">Administration</div>
+          <a href="#staff-shift-management" class="ac-link" data-admin-view="staff-shift-management">
+            <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 4h3v2a3 3 0 0 1-3 3M7 4H4v2a3 3 0 0 0 3 3"/></svg>
+            <span class="ac-label">Staff Shift Management</span>
+          </a>
+          <a href="#support-center" class="ac-link" data-admin-view="support-center">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></svg>
+            <span class="ac-label">Customer Support</span>
+          </a>
+          <button class="ac-link ac-logout" id="branchAdminLogoutButton" type="button">
+            <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            <span class="ac-label">Logout</span>
+          </button>
+        </nav>
+      </aside>
+    </div>
+    <div class="ac-toast" id="acToast" role="status" aria-live="polite"></div>
+
+    <div id="ownerAdminViewMount" aria-live="polite" aria-busy="true">
+      <div class="ba-skeleton-page" aria-hidden="true">
+        <div class="ba-skeleton-head">
+          <div class="ba-skel" style="width:230px;height:28px;"></div>
+          <div class="ba-skel" style="width:320px;max-width:85%;height:14px;"></div>
+        </div>
+        <div class="ba-skeleton-kpis">
+          <div class="ba-skeleton-card"><div class="ba-skel" style="width:45%;height:12px;"></div><div class="ba-skel" style="width:56%;height:28px;"></div><div class="ba-skel" style="width:52%;height:12px;"></div></div>
+          <div class="ba-skeleton-card"><div class="ba-skel" style="width:48%;height:12px;"></div><div class="ba-skel" style="width:52%;height:28px;"></div><div class="ba-skel" style="width:48%;height:12px;"></div></div>
+          <div class="ba-skeleton-card"><div class="ba-skel" style="width:42%;height:12px;"></div><div class="ba-skel" style="width:58%;height:28px;"></div><div class="ba-skel" style="width:46%;height:12px;"></div></div>
+        </div>
+        <div class="ba-skeleton-card">
+          <div class="ba-skel" style="width:180px;height:18px;margin-bottom:8px;"></div>
+          <div class="ba-skeleton-row"><div class="ba-skel" style="width:15%;height:14px;"></div><div class="ba-skel" style="width:26%;height:14px;"></div><div class="ba-skel" style="width:20%;height:14px;"></div><div class="ba-skel" style="width:15%;height:14px;"></div><div class="ba-skel" style="width:12%;height:22px;border-radius:999px;"></div></div>
+          <div class="ba-skeleton-row"><div class="ba-skel" style="width:15%;height:14px;"></div><div class="ba-skel" style="width:24%;height:14px;"></div><div class="ba-skel" style="width:22%;height:14px;"></div><div class="ba-skel" style="width:14%;height:14px;"></div><div class="ba-skel" style="width:12%;height:22px;border-radius:999px;"></div></div>
+          <div class="ba-skeleton-row"><div class="ba-skel" style="width:15%;height:14px;"></div><div class="ba-skel" style="width:28%;height:14px;"></div><div class="ba-skel" style="width:18%;height:14px;"></div><div class="ba-skel" style="width:15%;height:14px;"></div><div class="ba-skel" style="width:12%;height:22px;border-radius:999px;"></div></div>
+          <div class="ba-skeleton-row"><div class="ba-skel" style="width:15%;height:14px;"></div><div class="ba-skel" style="width:22%;height:14px;"></div><div class="ba-skel" style="width:21%;height:14px;"></div><div class="ba-skel" style="width:16%;height:14px;"></div><div class="ba-skel" style="width:12%;height:22px;border-radius:999px;"></div></div>
+        </div>
+      </div>
+    </div>
+    <p id="ownerAdminStatus" role="status" aria-live="polite"></p>
+  </div>
+  <script src="../shared/mutation-overlay.js"></script>
+  <script src="../shared/image-optimizer.js"></script>
+  <script src="../shared/table-pagination.js"></script>
+  <script src="js/branch-inventory-store.js"></script>
+  <script src="js/branch-admin-api.js"></script>
+  <script src="branch-admin-ajax.js"></script>
+</body>
+</html>

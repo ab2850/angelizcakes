@@ -1,0 +1,177 @@
+<main id="storefrontServicePackage" class="service-package-page" aria-labelledby="servicePackageTitle">
+  <div class="service-package-toolbar">
+    <a class="service-package-return" href="#services" data-storefront-back aria-label="Back" title="Back">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </a>
+  </div>
+
+  <div class="service-package-content">
+    <section class="service-package-summary">
+      <div class="service-package-image">
+        <img data-package-image alt="" loading="lazy" decoding="async">
+      </div>
+      <div class="service-package-copy">
+        <p class="home-package-label">WHAT WE OFFER</p>
+        <h1 id="servicePackageTitle" data-package-title tabindex="-1"></h1>
+        <p data-package-description></p>
+        <div class="service-package-price"><span>Price</span><strong data-package-price></strong></div>
+        <div class="service-package-discount-breakdown" data-package-discount-breakdown hidden style="margin-top:6px;font-size:0.84rem;color:#0d7a6c;font-weight:600;line-height:1.45;"></div>
+        <p class="service-package-price-disclaimer" data-package-price-disclaimer style="margin-top:8px;font-size:0.8rem;color:#7a4e5e;line-height:1.45;">Disclaimer: Package prices are starting estimates and not fixed. Final pricing may vary based on guest count (pax), selected items, add-ons, and delivery fee, subject to bakery confirmation.</p>
+      </div>
+    </section>
+
+    <section class="service-package-panel" data-package-included-panel aria-labelledby="packageItemsTitle">
+      <div class="service-package-panel-heading">
+        <div>
+          <p class="home-package-label">PACKAGE CONTENTS</p>
+          <h2 id="packageItemsTitle">Package Items</h2>
+        </div>
+        <span class="service-package-count" data-package-count></span>
+      </div>
+      <div class="service-package-items" data-package-items></div>
+      <div class="service-package-actions">
+        <button class="service-package-primary" type="button" data-package-avail>Avail Package</button>
+      </div>
+    </section>
+
+    <section class="service-package-panel service-package-order-info" data-package-order-info hidden aria-labelledby="packageOrderTitle">
+      <div class="service-package-panel-heading">
+        <div class="service-package-order-heading">
+          <span class="service-package-step" aria-hidden="true">03</span>
+          <div>
+            <p class="service-package-order-eyebrow">THE IMPORTANT DETAILS</p>
+            <h2 id="packageOrderTitle" tabindex="-1">Booking Information</h2>
+          </div>
+        </div>
+      </div>
+      <form class="service-package-form" data-package-order-form novalidate>
+        <div class="service-package-form-grid">
+          <div class="service-package-field">
+            <label for="packageCustomerName">Full name <span aria-hidden="true">*</span></label>
+            <input id="packageCustomerName" name="customerName" type="text" autocomplete="name" required>
+          </div>
+          <div class="service-package-contact-row">
+            <div class="service-package-field">
+              <label for="packageCustomerEmail">Email <span aria-hidden="true">*</span></label>
+              <input id="packageCustomerEmail" name="customerEmail" type="email" autocomplete="email" required>
+            </div>
+            <div class="service-package-field">
+              <label for="packageCustomerPhone">Phone <span aria-hidden="true">*</span></label>
+              <input id="packageCustomerPhone" name="customerPhone" type="tel" autocomplete="tel"
+                     inputmode="numeric" pattern="09[0-9]{9}"
+                     title="Enter an 11-digit Philippine mobile number starting with 09."
+                     placeholder="09XXXXXXXXX" maxlength="11" required>
+            </div>
+          </div>
+
+          <div class="service-package-recipient-toggle">
+            <span>Ordering for someone else?</span>
+            <div class="service-package-toggle-control">
+              <span>No</span>
+              <label class="service-package-switch">
+                <input type="checkbox" name="forSomeoneElse" data-recipient-toggle role="switch"
+                       aria-label="Order for someone else" aria-controls="packageRecipientFields">
+                <span aria-hidden="true"></span>
+              </label>
+              <span>Yes</span>
+            </div>
+          </div>
+
+          <div class="service-package-recipient-fields" id="packageRecipientFields" data-recipient-fields hidden>
+            <div class="service-package-field">
+              <label for="packageRecipientName">Recipient name <span aria-hidden="true">*</span></label>
+              <input id="packageRecipientName" name="recipientName" type="text" autocomplete="name">
+            </div>
+            <div class="service-package-field">
+              <label for="packageRecipientContact">Recipient email or phone <span aria-hidden="true">*</span></label>
+              <input id="packageRecipientContact" name="recipientContact" type="text" autocomplete="off"
+                     placeholder="Email or 09XXXXXXXXX" maxlength="254">
+            </div>
+            <div class="service-package-field service-package-field-wide">
+              <label for="packageRecipientAddress">Recipient address <span aria-hidden="true">*</span></label>
+              <input id="packageRecipientAddress" name="recipientAddress" type="text" autocomplete="street-address">
+            </div>
+            <div class="service-package-field service-package-field-wide">
+              <label for="packageGiftMessage">Gift message <span class="service-package-optional">(Optional)</span></label>
+              <textarea id="packageGiftMessage" name="giftMessage" rows="3"></textarea>
+            </div>
+          </div>
+
+          <fieldset class="service-package-field service-package-fulfillment" data-package-fulfillment-fieldset>
+            <legend>Delivery or pickup <span aria-hidden="true">*</span></legend>
+            <label class="service-package-choice">
+              <input type="radio" name="fulfillment" value="delivery" checked required>
+              <span><i class="fa-solid fa-truck" aria-hidden="true"></i> Delivery</span>
+            </label>
+            <label class="service-package-choice">
+              <input type="radio" name="fulfillment" value="pickup">
+              <span><i class="fa-solid fa-store" aria-hidden="true"></i> Pick up</span>
+            </label>
+          </fieldset>
+          <div class="service-package-field" data-delivery-address-field>
+            <label for="packageDeliveryAddress" data-delivery-address-label>Delivery address <span aria-hidden="true">*</span></label>
+            <input id="packageDeliveryAddress" name="deliveryAddress" type="text" autocomplete="street-address" placeholder="House/building, street, barangay, city">
+          </div>
+          <div class="service-package-field" data-pickup-location-field hidden>
+            <span class="service-package-field-label">Pickup location</span>
+            <address class="service-package-location"><strong data-pickup-branch-name>Angeliz Cakes Main Branch</strong><span data-pickup-branch-address>Brgy.18 Cabangan West Casa Erin Building Ground Flr. Brgy, 570 Rizal St, Old Albay District, Legazpi City, 4500 Albay</span></address>
+          </div>
+          <div class="service-package-field service-package-field-row">
+            <div>
+              <label for="packageDeliveryDate">Preferred date <span aria-hidden="true">*</span></label>
+              <input id="packageDeliveryDate" name="deliveryDate" type="date" required>
+            </div>
+            <div>
+              <label for="packageDeliveryTime">Preferred time <span aria-hidden="true">*</span></label>
+              <input id="packageDeliveryTime" name="deliveryTime" type="time" required>
+            </div>
+          </div>
+          <div class="service-package-field service-package-field-wide">
+            <label for="packageAdditionalInformation">Additional information <span class="service-package-optional">(Optional)</span></label>
+            <textarea id="packageAdditionalInformation" name="additionalInformation" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="service-package-actions service-package-order-actions">
+          <div data-package-payment-breakdown style="width:100%;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:#fff8fa;border:1px solid #f0c9d4;font-size:0.86rem;color:#3a2830;line-height:1.55;"></div>
+          <div class="service-package-field" data-package-downpayment-method-wrap style="width:100%;margin-bottom:10px;" hidden>
+            <label for="packageDownpaymentMethod">Online Payment Method for 50% Downpayment <span aria-hidden="true">*</span></label>
+            <select id="packageDownpaymentMethod" name="downpaymentMethod" style="width:100%;height:42px;padding:0 12px;border:1px solid #e4c5d0;border-radius:10px;background:#fff;color:#3a2830;font:inherit;font-size:0.9rem;">
+              <option value="GCash">GCash</option>
+              <option value="Maya">Maya</option>
+              <option value="QRPh">QRPh</option>
+              <option value="Tonik">Tonik</option>
+              <option value="BPI">BPI</option>
+              <option value="GoTyme">GoTyme</option>
+              <option value="MariBank">MariBank</option>
+              <option value="Credit or debit card">Credit or debit card</option>
+            </select>
+          </div>
+          <p class="package-estimated-note" data-package-estimated-note style="margin:0 0 8px;font-size:0.84rem;color:#7a4e5e;font-weight:600;">Note: All prices shown are estimated and subject to final confirmation. Priced packages require an online 50% downpayment (excluding delivery fee); packages without a price estimation require no upfront downpayment.</p>
+          <p class="legal-inline-note">By booking this package, you agree to our <a href="/shared/legal/terms-and-conditions.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/shared/legal/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+          <button class="service-package-primary" type="button" data-package-place-order>Book Package</button>
+        </div>
+      </form>
+    </section>
+
+    <p class="service-package-status" data-package-status role="status" aria-live="polite"></p>
+
+    <section class="service-package-receipt" data-package-receipt hidden aria-labelledby="packageReceiptTitle">
+      <div class="service-package-receipt-card">
+        <span class="service-package-receipt-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <h1 id="packageReceiptTitle" tabindex="-1">Booking Confirmation</h1>
+        <dl class="service-package-receipt-details">
+          <div><dt>Booking No.</dt><dd data-receipt-order></dd></div>
+          <div><dt>Reference No.</dt><dd data-receipt-reference></dd></div>
+          <div><dt>Date / Time</dt><dd data-receipt-date></dd></div>
+          <div><dt>Method</dt><dd data-receipt-method></dd></div>
+          <div><dt>Tax</dt><dd data-receipt-tax>₱0.00</dd></div>
+          <div class="service-package-receipt-price"><dt>Estimated Total</dt><dd data-receipt-price></dd></div>
+        </dl>
+        <a class="service-package-home-link" href="#home">
+          <i class="fa-solid fa-house" aria-hidden="true"></i>
+          <span>Return to Homepage</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</main>

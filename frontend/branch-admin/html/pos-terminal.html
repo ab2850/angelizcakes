@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Point of Sale Terminal · Angeliz Cakes</title>
+
+
+  <link rel="stylesheet" href="../css/pos-terminal.css">
+
+</head>
+<body>
+<div class="main">
+  <main class="page">
+
+    <div class="page-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div>
+        <h1 class="page-title">Point of Sale Terminal</h1>
+        <p class="page-sub">Build walk-in orders, review totals, and complete counter sales.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="posPrinterStatus" style="font-size:0.8rem;font-weight:700;padding:5px 10px;border-radius:999px;background:#fdf0f3;color:#6b5058;border:1px solid #f5d5de;">Printer: Not paired</span>
+        <button type="button" id="posPairPrinterBtn" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid #8c4e60;background:#8c4e60;color:#fff;font-weight:700;font-size:0.84rem;cursor:pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Pair Printer
+        </button>
+      </div>
+    </div>
+
+    <section class="kpi-grid">
+      <article class="kpi-card kpi-info">
+        <div class="kpi-head">
+          <span class="kpi-label">Sales Today</span>
+          <div class="kpi-icon">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+        </div>
+        <div class="kpi-value"><span class="currency">₱</span><span id="kpiSales">0</span></div>
+        <div class="kpi-foot">Recorded today</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Orders Today</span>
+          <div class="kpi-icon">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg>
+          </div>
+        </div>
+        <div class="kpi-value"><span id="kpiTxn">0</span></div>
+        <div class="kpi-foot">Paid orders</div>
+      </article>
+
+      <article class="kpi-card kpi-green">
+        <div class="kpi-head">
+          <span class="kpi-label">Items Sold</span>
+          <div class="kpi-icon">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+        </div>
+        <div class="kpi-value"><span id="kpiItems">0</span></div>
+        <div class="kpi-foot">Pieces sold</div>
+      </article>
+    </section>
+
+    <section class="pos-layout">
+
+      <div class="product-side">
+        <div class="product-side-head">
+          <div class="search-pos">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="posSearch" type="search" placeholder="Scan barcode or search product…" aria-label="Search products">
+          </div>
+        </div>
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+
+      <div class="cart-side">
+        <div class="cart-head">
+          <div class="cart-title">
+            <div class="cart-title-left">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              Current Order
+            </div>
+            <span class="cart-count" id="cartCount">0 items</span>
+          </div>
+        </div>
+
+        <div class="cart-list" id="cartList">
+          <div class="cart-empty">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <h4>Cart is empty</h4>
+            <p>Tap a product to add it to this order.</p>
+          </div>
+        </div>
+
+        <div class="cart-totals">
+          <div class="totals-total">
+            <span class="label">Total</span>
+            <span class="value" id="totalAmount">₱0.00</span>
+          </div>
+
+          <div class="pos-cash-box">
+            <div class="pos-received-row">
+              <label for="amountReceived">Received</label>
+              <div class="pos-received-controls">
+                <div class="pos-received-input-wrap">
+                  <span class="pos-currency-prefix" aria-hidden="true">₱</span>
+                  <input id="amountReceived" name="amountReceived" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Amount received">
+                </div>
+                <button type="button" class="pos-exact-btn" id="exactCashBtn" disabled>Exact</button>
+              </div>
+            </div>
+            <div class="pos-change-row">
+              <span class="label">Change</span>
+              <span class="value" id="changeAmount">₱0.00</span>
+            </div>
+          </div>
+
+          <button class="charge-btn" id="chargeBtn" disabled>
+            Checkout
+          </button>
+
+          <div class="receipt-email">
+            <label for="receiptEmail">Receipt email (optional)</label>
+            <input id="receiptEmail" name="receiptEmail" type="email" autocomplete="email" placeholder="name@example.com">
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span id="posFooterBranch">© 2024 Angeliz Cakes · Branch POS</span>
+    <div class="footer-links">
+      <a href="/shared/legal/privacy-policy.html" target="_blank" rel="noopener" data-footer="Privacy Policy">Privacy Policy</a>
+      <a href="/shared/legal/terms-and-conditions.html" target="_blank" rel="noopener" data-footer="Terms of Service">Terms of Service</a>
+      <a data-footer="Support">Support</a>
+    </div>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop"></div>
+<div class="modal" id="genericModal">
+  <div class="modal-header">
+    <h3 class="modal-title" id="modalTitle">Title</h3>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-footer" id="modalFooter"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="../js/pos-terminal.js"></script>
+</body>
+</html>

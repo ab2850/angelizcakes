@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Branch Management · Angeliz Cakes</title>
+<link rel="stylesheet" href="../css/branch-management.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Branch Management</h1>
+      <p class="page-subtitle">See how each branch is doing and manage branch managers.</p>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-outline" onclick="openAdminModal()">Create/Assign Admin</button>
+      <button class="btn btn-teal" onclick="openBranchModal()">+ Add Branch</button>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Combined Sales</div>
+        <div class="kpi-value" id="combinedSalesKpi">₱0</div>
+        <div class="kpi-delta">This Week</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Stock Requests</div>
+        <div class="kpi-value" id="stockRequestsWeekKpi">0</div>
+        <div class="kpi-delta">This Week</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Branch Reports</div>
+        <div class="kpi-value" id="branchReportsWeekKpi">0</div>
+        <div class="kpi-delta">This Week</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Branch List</div>
+    <div class="branch-grid" id="branchList" data-branch-count="0">
+      <p class="branch-empty" id="branchEmptyState" role="status">No branches are currently listed.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>Total Sales by Branch &amp; Channel</span>
+        <div class="chart-tabs" id="bmSalesTabs">
+          <button class="chart-tab active" type="button" onclick="switchBranchSales('weekly',this)">Weekly</button>
+          <button class="chart-tab" type="button" onclick="switchBranchSales('monthly',this)">Monthly</button>
+          <button class="chart-tab" type="button" onclick="switchBranchSales('yearly',this)">Yearly</button>
+        </div>
+      </div>
+
+      <div class="chart-summary" id="bmSalesSummary"></div>
+
+      <div class="dashboard-chart-box">
+        <svg id="bmSalesLineChart" viewBox="0 0 900 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sales by branch and channel line chart"></svg>
+        <div class="chart-tooltip" id="bmSalesChartTooltip" role="tooltip" hidden></div>
+      </div>
+
+      <div class="chart-legend">
+        <div class="legend-item"><span class="legend-line" style="background:#0e9e8b;"></span>Website</div>
+        <div class="legend-item"><span class="legend-line" style="background:#D47A97;"></span>POS / Walk-in</div>
+        <div class="legend-item" style="margin-left:auto;color:#9A4560;">
+          <span style="font-size:11px;">Click a branch to filter chart &amp; sales comparison</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>Sales Comparison</span>
+        <span class="badge badge-teal" id="bmCompScopeBadge">All Branches</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-item">
+          <div class="comparison-label">
+            <span>Today vs Yesterday</span>
+            <span class="badge badge-teal" id="bmCompDayBadge">0%</span>
+          </div>
+          <div class="comparison-row">
+            <span class="muted"><i class="comparison-key comparison-key-current"></i>Today</span>
+            <span class="comparison-value" id="bmCompTodayVal">₱0</span>
+          </div>
+          <div class="comparison-row">
+            <span class="muted"><i class="comparison-key comparison-key-previous"></i>Yesterday</span>
+            <span class="comparison-value" id="bmCompYesterdayVal">₱0</span>
+          </div>
+          <div class="progress" style="margin-top:6px;"><span id="bmCompTodayBar" style="width:0%"></span></div>
+          <div class="progress" style="margin-top:4px;"><span id="bmCompYesterdayBar" style="width:0%;background:linear-gradient(90deg,#D47A97,#E8A0B5);"></span></div>
+          <div class="comparison-delta" id="bmCompDayDelta">₱0 (0%)</div>
+        </div>
+
+        <div class="comparison-item">
+          <div class="comparison-label">
+            <span>This Month vs Last Month</span>
+            <span class="badge badge-teal" id="bmCompMonthBadge">0%</span>
+          </div>
+          <div class="comparison-row">
+            <span class="muted"><i class="comparison-key comparison-key-current"></i>This Month</span>
+            <span class="comparison-value" id="bmCompThisMonthVal">₱0</span>
+          </div>
+          <div class="comparison-row">
+            <span class="muted"><i class="comparison-key comparison-key-previous"></i>Last Month</span>
+            <span class="comparison-value" id="bmCompLastMonthVal">₱0</span>
+          </div>
+          <div class="progress" style="margin-top:6px;"><span id="bmCompThisMonthBar" style="width:0%"></span></div>
+          <div class="progress" style="margin-top:4px;"><span id="bmCompLastMonthBar" style="width:0%;background:linear-gradient(90deg,#D47A97,#E8A0B5);"></span></div>
+          <div class="comparison-delta" id="bmCompMonthDelta">₱0 (0%)</div>
+        </div>
+
+        <div class="comparison-item">
+          <div class="comparison-label">
+            <span>This Year vs Last Year</span>
+            <span class="badge badge-teal" id="bmCompYearBadge">0%</span>
+          </div>
+          <div class="comparison-row">
+            <span class="muted"><i class="comparison-key comparison-key-current"></i>This Year (YTD)</span>
+            <span class="comparison-value" id="bmCompThisYearVal">₱0</span>
+          </div>
+          <div class="comparison-row">
+            <span class="muted"><i class="comparison-key comparison-key-previous"></i>Last Year (YTD)</span>
+            <span class="comparison-value" id="bmCompLastYearVal">₱0</span>
+          </div>
+          <div class="progress" style="margin-top:6px;"><span id="bmCompThisYearBar" style="width:0%"></span></div>
+          <div class="progress" style="margin-top:4px;"><span id="bmCompLastYearBar" style="width:0%;background:linear-gradient(90deg,#D47A97,#E8A0B5);"></span></div>
+          <div class="comparison-delta" id="bmCompYearDelta">₱0 (0%)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sbr-card">
+      <div class="sbr-head">
+        <svg class="sbr-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+        <h2>Submitted Branch Reports</h2>
+        <div class="sbr-head-right">
+          <select id="branchReportBranchFilter" class="sbr-branch-filter" aria-label="Filter daily reports by branch">
+            <option value="">All Branches</option>
+          </select>
+          <span class="sbr-count" id="branchReportCount">0 reports</span>
+        </div>
+      </div>
+
+      <div class="sbr-table-wrap">
+        <table class="sbr-table">
+          <thead>
+            <tr>
+              <th>Report ID</th>
+              <th>Branch</th>
+              <th>Report Date</th>
+              <th>Products</th>
+              <th>Delivered</th>
+              <th>Sold</th>
+              <th>Waste</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="branchReportRows">
+            <tr><td colspan="9" class="muted">No branch reports have been submitted yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+      <div class="section-title" style="margin:0;">Branch Stock Requests</div>
+      <select id="stockRequestBranchFilter" aria-label="Filter stock requests by branch" style="padding:7px 12px;border-radius:10px;border:1px solid #e4c5d0;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;min-width:200px;">
+        <option value="">All Branches</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>From Branch</th>
+              <th>Request From</th>
+              <th>Product</th>
+              <th>Qty</th>
+              <th>Needed By</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="stockRequestRows">
+            <tr><td colspan="9" class="muted">Loading branch stock requests…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="branchModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Branch</div></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Branch Name *</label><input class="form-input" id="branchName" placeholder="e.g. Branch C — Uptown"></div>
+        <div class="form-group">
+          <label class="form-label" for="branchCode">Branch Code · fixed</label>
+          <input class="form-input" id="branchCode" readonly aria-describedby="branchCodeHint">
+          <small class="field-hint" id="branchCodeHint">Generated automatically and cannot be changed.</small>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Full Address *</label><input class="form-input" id="branchAddress" placeholder="Street, Barangay, City"></div>
+      <div class="form-group"><label class="form-label" for="branchDescription">Short Description (displayed on Storefront)</label><input class="form-input" id="branchDescription" placeholder="e.g. Main bakery & custom cake studio in Legazpi City"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Contact Number *</label><input class="form-input" id="branchPhone" placeholder="09XX XXX XXXX"></div>
+        <div class="form-group"><label class="form-label">Email Address</label><input class="form-input" id="branchEmail" type="email" placeholder="branch@angelizcakes.com"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Operating Hours *</label><input class="form-input" id="branchHours" placeholder="e.g. 8:00 AM – 9:00 PM"></div>
+        <div class="form-group"><label class="form-label">Opened Date *</label><input class="form-input" id="branchDate" type="date"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="branchMapUrl">Google Maps Link (manual input)</label><input class="form-input" id="branchMapUrl" type="url" placeholder="Paste Google Maps link (https://maps.google.com/...)"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="branchLatitude">Delivery Origin Latitude</label><input class="form-input" id="branchLatitude" type="number" step="any" placeholder="e.g. 13.139053"></div>
+        <div class="form-group"><label class="form-label" for="branchLongitude">Delivery Origin Longitude</label><input class="form-input" id="branchLongitude" type="number" step="any" placeholder="e.g. 123.742628"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="branchPhoto">Branch Photo (displayed on Storefront)</label>
+        <div id="branchPhotoPreview" class="muted" style="font-size:12px;margin-bottom:6px;">No photo selected</div>
+        <input class="form-input" id="branchPhoto" type="file" accept="image/*" onchange="previewBranchPhoto(event, 'branchPhotoPreview', 'create')">
+      </div>
+      <div class="form-group"><label class="form-label">Initial Status</label><select class="form-select" id="branchStatus"><option>Open</option><option>Closed</option><option>Under Construction</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('branchModal')">Cancel</button>
+      <button class="btn btn-teal" onclick="saveBranch()">Save Branch</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editBranchModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editBranchTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="editBranchTitle">Edit Branch</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="editBranchName">Branch Name *</label>
+          <input class="form-input" id="editBranchName" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editBranchCode">Branch Code · fixed</label>
+          <input class="form-input" id="editBranchCode" readonly>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editBranchAddress">Full Address *</label>
+        <input class="form-input" id="editBranchAddress" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editBranchDescription">Short Description (displayed on Storefront)</label>
+        <input class="form-input" id="editBranchDescription" placeholder="e.g. Main bakery & custom cake studio">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="editBranchPhone">Contact Number</label>
+          <input class="form-input" id="editBranchPhone">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editBranchEmail">Email Address</label>
+          <input class="form-input" id="editBranchEmail" type="email">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="editBranchHours">Operating Hours</label>
+          <input class="form-input" id="editBranchHours">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editBranchDate">Opened Date</label>
+          <input class="form-input" id="editBranchDate" type="date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editBranchMapUrl">Google Maps Link (manual input)</label>
+        <input class="form-input" id="editBranchMapUrl" type="url" placeholder="Paste Google Maps link (https://maps.google.com/...)">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="editBranchLatitude">Delivery Origin Latitude</label>
+          <input class="form-input" id="editBranchLatitude" type="number" step="any" placeholder="e.g. 13.139053">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editBranchLongitude">Delivery Origin Longitude</label>
+          <input class="form-input" id="editBranchLongitude" type="number" step="any" placeholder="e.g. 123.742628">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editBranchPhoto">Branch Photo (displayed on Storefront)</label>
+        <div id="editBranchPhotoPreview" class="muted" style="font-size:12px;margin-bottom:6px;">No photo selected</div>
+        <input class="form-input" id="editBranchPhoto" type="file" accept="image/*" onchange="previewBranchPhoto(event, 'editBranchPhotoPreview', 'edit')">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editBranchStatus">Status</label>
+        <select class="form-select" id="editBranchStatus">
+          <option>Open</option>
+          <option>Closed</option>
+          <option>Under Construction</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" onclick="closeModal('editBranchModal')">Cancel</button>
+      <button class="btn btn-teal" type="button" onclick="saveBranchEdits()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="adminModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="adminModalTitle">Create / Assign Admin</div></div>
+    <div class="modal-body">
+      <div class="admin-mode-tabs" role="tablist" aria-label="Admin action mode">
+        <button type="button" class="admin-mode-tab is-active" id="adminTabCreate" role="tab" aria-selected="true" onclick="setAdminModalMode('create')">Create New Admin</button>
+        <button type="button" class="admin-mode-tab" id="adminTabAssign" role="tab" aria-selected="false" onclick="setAdminModalMode('assign')">Assign Existing Admin</button>
+      </div>
+
+      <div id="adminCreatePanel">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">First Name *</label><input class="form-input" id="adminFName" placeholder="First name"></div>
+          <div class="form-group"><label class="form-label">Last Name *</label><input class="form-input" id="adminLName" placeholder="Last name"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Email Address *</label><input class="form-input" id="adminEmail" type="email" placeholder="name@angelizcakes.com"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Contact Number *</label><input class="form-input" id="adminPhone" placeholder="09XX XXX XXXX"></div>
+          <div class="form-group"><label class="form-label">Role *</label><select class="form-select" id="adminRole"><option>Branch Manager</option><option>Super Admin</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Assigned Branch *</label><select class="form-select" id="adminBranch"><option value="">Select branch…</option></select></div>
+          <div class="form-group"><label class="form-label">Account Status *</label><select class="form-select" id="adminStatus"><option>Active</option><option>Inactive</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Temporary Password *</label><input class="form-input" id="adminPassword" type="password" placeholder="Min. 12 characters"></div>
+          <div class="form-group"><label class="form-label">Confirm Password *</label><input class="form-input" id="adminConfirmPassword" type="password" placeholder="Re-enter password"></div>
+        </div>
+      </div>
+
+      <div id="adminAssignPanel" hidden>
+        <div class="form-group">
+          <label class="form-label" for="assignAdminSelect">Select Admin Account *</label>
+          <select class="form-select" id="assignAdminSelect">
+            <option value="">Select an existing admin…</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="assignAdminBranch">Assign to Branch *</label>
+          <select class="form-select" id="assignAdminBranch">
+            <option value="">Select branch…</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="assignAdminRole">Role</label>
+            <select class="form-select" id="assignAdminRole">
+              <option>Branch Manager</option>
+              <option>Super Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="assignAdminStatus">Account Status</label>
+            <select class="form-select" id="assignAdminStatus">
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('adminModal')">Cancel</button>
+      <button class="btn btn-teal" id="adminModalSubmitBtn" onclick="saveAdmin()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay sbr-modal-overlay" id="reportViewModal" role="dialog" aria-modal="true" aria-labelledby="reportViewTitle">
+  <div class="sbr-modal" role="document">
+    <div class="sbr-modal-head">
+      <div class="sbr-modal-head-top">
+        <div>
+          <h2 class="sbr-modal-title" id="reportViewTitle">
+            <svg class="sbr-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            Branch Report Details
+          </h2>
+          <p class="sbr-modal-sub">Full inventory report as submitted by the branch manager.</p>
+        </div>
+        <button type="button" class="sbr-modal-close" onclick="closeModal('reportViewModal')" aria-label="Close">×</button>
+      </div>
+      <div class="sbr-modal-meta" id="reportViewMeta"></div>
+    </div>
+
+    <div class="sbr-modal-body" id="reportViewContent"></div>
+
+    <div class="sbr-modal-foot">
+      <div class="sbr-modal-foot-meta" id="reportViewFootMeta"></div>
+      <div class="sbr-modal-foot-actions">
+        <button type="button" class="sbr-btn" onclick="closeModal('reportViewModal')">Close</button>
+        <button type="button" class="sbr-btn sbr-btn-primary" id="markReportReviewedBtn" onclick="markCurrentReportReviewed()">
+          <svg class="sbr-ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          Acknowledge Report
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sbr-toast-container" id="branchReportToastContainer"></div>
+
+<script src="../js/branch-management.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<main class="page daily-report-page">
+<div class="report-shell">
+
+  <div class="report-header">
+    <h1 class="report-title-main">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+      Daily Branch Inventory Report
+    </h1>
+    <p class="report-sub">
+      A quick summary of today's stock on hand, deliveries received, items sold, and waste.
+    </p>
+  </div>
+
+  <form class="report-body" id="dailyReportForm">
+
+    <div class="report-section">
+      <div class="section-head">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Branch Information
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="branchName">Branch Name</label>
+            <input type="text" id="branchName" readonly>
+          </div>
+          <div class="form-group">
+            <label for="closingDate">Report Date *</label>
+            <input type="date" id="closingDate" required>
+          </div>
+          <div class="form-group">
+            <label for="branchManager">Prepared By (Branch Manager) *</label>
+            <input type="text" id="branchManager" readonly required>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section accent-blue">
+      <div class="section-head">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></svg>
+        Product Inventory &amp; Movement
+        <span class="badge blue">Auto-loaded</span>
+      </div>
+      <div class="section-body">
+        <p class="hint">
+          Opening on-hand, delivered batches, and POS units sold load automatically for the selected date — adjust any row if your physical count differs.
+        </p>
+        <div id="autoPosSummaryBar" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:#fff5f8;border:1px solid #f2d5df;font-size:13px;color:#5c4450;">
+          <span><strong>POS Transactions:</strong> <span id="autoPosTxnCount">0</span></span>
+          <span>·</span>
+          <span><strong>POS Sales Total:</strong> <span id="autoPosSalesTotal">₱0.00</span></span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="movementTable">
+            <thead>
+              <tr>
+                <th style="min-width:200px">Product Name</th>
+                <th style="min-width:96px">Unit</th>
+                <th class="col-onhand" style="min-width:110px">On Hand<small>opening · auto</small></th>
+                <th class="col-delivered" style="min-width:110px">Delivered<small>auto from log</small></th>
+                <th class="col-sold" style="min-width:100px">Sold<small>auto from POS</small></th>
+                <th class="col-closing" style="min-width:120px">Closing<small>computed</small></th>
+              </tr>
+            </thead>
+            <tbody id="movementBody"></tbody>
+          </table>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-card blue">
+            <span class="sc-label">Products Tracked</span>
+            <span class="sc-value" id="sumProducts">0</span>
+          </div>
+          <div class="summary-card mint">
+            <span class="sc-label">Total Delivered</span>
+            <span class="sc-value" id="sumDelivered">0</span>
+          </div>
+          <div class="summary-card pink">
+            <span class="sc-label">Total Sold</span>
+            <span class="sc-value" id="sumSold">0</span>
+          </div>
+          <div class="summary-card amber">
+            <span class="sc-label">Total Waste</span>
+            <span class="sc-value" id="sumWaste">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section accent-amber">
+      <div class="section-head">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        Waste &amp; Expired Report
+        <span class="badge amber" id="wasteTotalChip">Waste: 0 · Expired: 0</span>
+      </div>
+      <div class="section-body">
+        <p class="hint">
+          Log each wasted or expired item with its quantity and reason.
+        </p>
+
+        <div class="table-wrap amber">
+          <table class="data-table amber" id="wasteTable">
+            <thead>
+              <tr>
+                <th style="min-width:190px">Product</th>
+                <th style="min-width:86px">Quantity</th>
+                <th style="min-width:190px">Reason</th>
+                <th style="width:46px"></th>
+              </tr>
+            </thead>
+            <tbody id="wasteBody"></tbody>
+          </table>
+        </div>
+
+        <button type="button" class="btn-add amber" id="addWasteBtn">
+          <svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Add Waste Entry
+        </button>
+      </div>
+    </div>
+
+    <div class="report-section accent-mint">
+      <div class="section-head">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+        Notes &amp; Follow-ups
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="notes">Notes / Follow-ups</label>
+            <textarea id="notes" placeholder="Low stock items, restock needs, delivery discrepancies, or any other remarks..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <label class="confirmation-box" for="confirmCheck">
+      <input type="checkbox" id="confirmCheck" required>
+      <span class="confirmation-text">
+        I confirm that the on-hand stock, delivered items, sold items, and waste/expired entries above
+        have been physically counted and verified for this branch.
+      </span>
+    </label>
+
+    <div class="report-footer">
+      <button type="button" class="btn" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="submitBtn">Submit Report</button>
+    </div>
+
+  </form>
+</div>
+
+<div class="success-overlay" id="successOverlay">
+  <div class="success-card">
+    <div class="success-icon">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+    </div>
+    <h3>Report Submitted</h3>
+    <p>
+      The daily inventory report for <strong id="successDate"></strong> has been sent successfully.
+    </p>
+    <div class="mini-stats" id="successStats"></div>
+    <button type="button" class="btn btn-primary" id="successDoneBtn">Done</button>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+</main>

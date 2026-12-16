@@ -1,0 +1,177 @@
+<main id="storefrontCheckout" class="storefront-checkout" aria-labelledby="checkoutTitle">
+  <div class="checkout-toolbar">
+    <a class="checkout-back-link" href="#menu" data-storefront-back aria-label="Back" title="Back">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </a>
+  </div>
+
+  <header class="checkout-page-title">
+    <h1 id="checkoutTitle">Book Your Order</h1>
+    <p>Review your item and enter your booking details.</p>
+  </header>
+
+  <form class="checkout-grid" data-checkout-form novalidate>
+    <section class="checkout-card order-card" aria-labelledby="orderTitle">
+      <div class="checkout-card-heading">
+        <span class="checkout-step">01</span>
+        <h2 id="orderTitle">Your Booking</h2>
+      </div>
+      <div class="checkout-product">
+        <img class="checkout-product-image" data-checkout-image alt="" loading="lazy" decoding="async">
+        <div>
+          <h3 data-checkout-name></h3>
+        </div>
+      </div>
+      <dl class="checkout-totals">
+        <div data-checkout-original-row hidden><dt>Original Price</dt><dd data-checkout-original-price></dd></div>
+        <div data-checkout-discount-row hidden><dt data-checkout-discount-label>Discount</dt><dd data-checkout-discount></dd></div>
+        <div><dt data-checkout-price-label>Price</dt><dd data-checkout-price></dd></div>
+        <div><dt>Delivery Fee<small class="checkout-line-sub">Excluded from 50% downpayment</small></dt><dd data-checkout-shipping></dd></div>
+        <div class="checkout-grand-total"><dt>Estimated Total</dt><dd data-checkout-total></dd></div>
+        <div data-checkout-deposit-row class="checkout-deposit-row"><dt>50% Downpayment Due Now<small class="checkout-line-sub">Excludes delivery fee</small></dt><dd data-checkout-deposit></dd></div>
+        <div data-checkout-balance-row class="checkout-balance-row"><dt>Remaining Balance<small class="checkout-line-sub">Incl. delivery fee, due after confirmation</small></dt><dd data-checkout-balance></dd></div>
+      </dl>
+      <p class="checkout-price-disclaimer" data-checkout-disclaimer style="margin:10px 0 0;font-size:0.8rem;color:#7a4e5e;line-height:1.45;"></p>
+      <p class="checkout-price-note" data-checkout-price-note></p>
+    </section>
+
+    <section class="checkout-card information-card" aria-labelledby="informationTitle">
+      <div class="checkout-card-heading">
+        <span class="checkout-step">02</span>
+        <h2 id="informationTitle">Booking Information</h2>
+      </div>
+      <div class="checkout-fields">
+        <div class="checkout-contact-row">
+          <div class="checkout-field">
+            <label for="customerName">Full name <span aria-hidden="true">*</span></label>
+            <input id="customerName" name="customerName" type="text" autocomplete="name" required>
+          </div>
+          <div class="checkout-field">
+            <label for="customerEmail">Email <span aria-hidden="true">*</span></label>
+            <input id="customerEmail" name="customerEmail" type="email" autocomplete="email" required>
+          </div>
+          <div class="checkout-field">
+            <label for="customerPhone">Phone <span aria-hidden="true">*</span></label>
+            <input id="customerPhone" name="customerPhone" type="tel" autocomplete="tel"
+                   inputmode="numeric" pattern="09[0-9]{9}" title="Enter an 11-digit Philippine mobile number starting with 09."
+                   placeholder="09XXXXXXXXX" maxlength="11" required>
+          </div>
+        </div>
+        <div class="checkout-recipient-toggle" data-recipient-toggle-group data-value="no">
+          <div class="checkout-recipient-copy">
+            <p>Ordering for someone else?</p>
+          </div>
+          <div class="checkout-switch-options">
+            <span data-recipient-no>No</span>
+            <label class="checkout-switch">
+              <input id="forSomeoneElse" name="forSomeoneElse" type="checkbox" role="switch"
+                     aria-label="Order for someone else" aria-controls="recipientDetails">
+              <span class="checkout-switch-track" aria-hidden="true"><span></span></span>
+            </label>
+            <span data-recipient-yes>Yes</span>
+          </div>
+        </div>
+        <div class="checkout-recipient-fields" id="recipientDetails" data-recipient-fields hidden>
+          <div class="checkout-field">
+            <label for="recipientName">Recipient name <span aria-hidden="true">*</span></label>
+            <input id="recipientName" name="recipientName" type="text" autocomplete="name" maxlength="120">
+          </div>
+          <div class="checkout-field">
+            <label for="recipientContact">Recipient email or phone <span aria-hidden="true">*</span></label>
+            <input id="recipientContact" name="recipientContact" type="text" autocomplete="off"
+                   placeholder="Email or 09XXXXXXXXX" maxlength="254">
+          </div>
+          <div class="checkout-field checkout-recipient-address">
+            <label for="recipientAddress">Recipient address <span aria-hidden="true">*</span></label>
+            <input id="recipientAddress" name="recipientAddress" type="text" autocomplete="street-address" maxlength="250">
+          </div>
+          <div class="checkout-field checkout-recipient-message">
+            <label for="giftMessage">Gift message <span class="checkout-optional">(Optional)</span></label>
+            <textarea id="giftMessage" name="giftMessage" rows="3" maxlength="500"></textarea>
+          </div>
+        </div>
+        <fieldset class="checkout-field checkout-fulfillment">
+          <legend>Delivery or pickup <span aria-hidden="true">*</span></legend>
+          <label class="checkout-choice">
+            <input type="radio" name="fulfillment" value="delivery" checked>
+            <span><i class="fa-solid fa-truck" aria-hidden="true"></i> Delivery</span>
+          </label>
+          <label class="checkout-choice">
+            <input type="radio" name="fulfillment" value="pickup">
+            <span><i class="fa-solid fa-store" aria-hidden="true"></i> Pick up</span>
+          </label>
+        </fieldset>
+        <div class="checkout-field" data-delivery-address-field>
+          <label for="deliveryAddress">Delivery address <span aria-hidden="true">*</span></label>
+          <input id="deliveryAddress" name="deliveryAddress" type="text" autocomplete="street-address" placeholder="House/building, street, barangay, city" required>
+        </div>
+        <div class="checkout-field" data-pickup-location-field hidden>
+          <span class="checkout-field-label">Pickup location</span>
+          <address class="checkout-static-location">
+            <strong data-pickup-branch-name>Angeliz Cakes Main Branch</strong>
+            <span data-pickup-branch-address>Brgy.18 Cabangan West Casa Erin Building Ground Flr. Brgy, 570 Rizal St, Old Albay District, Legazpi City, 4500 Albay</span>
+          </address>
+        </div>
+        <div class="checkout-field checkout-field-row">
+          <div>
+            <label for="deliveryDate">Preferred date <span aria-hidden="true">*</span></label>
+            <input id="deliveryDate" name="deliveryDate" type="date" required>
+          </div>
+          <div>
+            <label for="deliveryTime">Preferred time <span aria-hidden="true">*</span></label>
+            <input id="deliveryTime" name="deliveryTime" type="time" required>
+          </div>
+        </div>
+        <div class="checkout-field">
+          <label for="additionalInformation">Additional information <span class="checkout-optional">(Optional)</span></label>
+          <textarea id="additionalInformation" name="additionalInformation" rows="3" maxlength="1000"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <div class="checkout-submit-area">
+      <div class="checkout-field" data-checkout-downpayment-method-wrap style="margin-bottom:12px;text-align:left;" hidden>
+        <label for="checkoutDownpaymentMethod" style="display:block;font-size:0.84rem;font-weight:700;color:#5a4048;margin-bottom:4px;">Online Payment Method for 50% Downpayment <span aria-hidden="true">*</span></label>
+        <select id="checkoutDownpaymentMethod" name="downpaymentMethod" style="width:100%;height:42px;padding:0 12px;border:1px solid #e4c5d0;border-radius:10px;background:#fff;color:#3a2830;font:inherit;font-size:0.9rem;">
+          <option value="GCash">GCash</option>
+          <option value="Maya">Maya</option>
+          <option value="QRPh">QRPh</option>
+          <option value="Tonik">Tonik</option>
+          <option value="BPI">BPI</option>
+          <option value="GoTyme">GoTyme</option>
+          <option value="MariBank">MariBank</option>
+          <option value="Credit or debit card">Credit or debit card</option>
+        </select>
+      </div>
+      <p class="checkout-estimated-note" style="margin:0 0 8px;font-size:0.84rem;color:#7a4e5e;font-weight:600;">Note: All prices shown are estimated and subject to final confirmation. Priced orders require an online 50% downpayment (excluding delivery fee) upon booking.</p>
+      <p class="checkout-submit-note" data-checkout-price-note></p>
+      <p class="legal-inline-note">By booking this order, you agree to our <a href="/shared/legal/terms-and-conditions.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/shared/legal/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      <button class="checkout-submit-button" type="button">
+        <span>Book Order</span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </form>
+
+  <section class="checkout-receipt" data-order-receipt aria-labelledby="receiptTitle" hidden>
+    <div class="checkout-receipt-card">
+      <div class="checkout-receipt-heading">
+        <span class="checkout-receipt-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <h1 id="receiptTitle" tabindex="-1">Booking Confirmation</h1>
+      </div>
+      <dl class="checkout-receipt-details">
+        <div><dt>Booking No.</dt><dd data-receipt-order></dd></div>
+        <div><dt>Reference No.</dt><dd data-receipt-reference></dd></div>
+        <div><dt>Date / Time</dt><dd data-receipt-date></dd></div>
+        <div><dt>Method</dt><dd data-receipt-method></dd></div>
+        <div><dt>Tax</dt><dd data-receipt-tax>₱0.00</dd></div>
+        <div class="checkout-receipt-price"><dt>Estimated Total</dt><dd data-receipt-price></dd></div>
+      </dl>
+      <a class="checkout-receipt-home" href="#home">
+        <i class="fa-solid fa-house" aria-hidden="true"></i>
+        <span>Return to Homepage</span>
+      </a>
+      <p class="checkout-receipt-note">Thank you! We will notify you once your booking is confirmed.</p>
+    </div>
+  </section>
+</main>

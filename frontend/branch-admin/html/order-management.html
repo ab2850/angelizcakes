@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order &amp; Booking Management · Angeliz Cakes</title>
+
+
+  <link rel="stylesheet" href="../css/order-management.css">
+
+</head>
+<body>
+<main class="page page-main">
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Order &amp; Booking Management</h1>
+      <p class="page-sub">View booked cake orders, package bookings, and walk-in POS transactions (view-only).</p>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-head">
+        <span class="kpi-label">Awaiting Confirmation</span>
+        <div class="kpi-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></div>
+      </div>
+      <div class="kpi-value"><span id="kpiAwaitingConfirmation">0</span></div>
+      <div class="kpi-foot">Orders &amp; bookings awaiting confirmation</div>
+    </div>
+
+    <div class="kpi-card teal">
+      <div class="kpi-head">
+        <span class="kpi-label">Unpaid Service</span>
+        <div class="kpi-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      </div>
+      <div class="kpi-value"><span id="kpiUnpaidService">0</span></div>
+      <div class="kpi-foot">Active orders &amp; bookings awaiting payment</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="ordSearch" placeholder="Search by order #, customer, package, or item…">
+    </div>
+    <select class="filter-select" id="ordPeriod" aria-label="Filter by date">
+      <option value="">All dates</option>
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+    </select>
+    <select class="filter-select" id="ordPayment" aria-label="Filter by payment">
+      <option value="">All payments</option>
+      <option value="paid">Paid</option>
+      <option value="partial_paid">Partial Paid</option>
+      <option value="unpaid">Unpaid</option>
+    </select>
+    <select class="filter-select" id="ordStatus" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="Confirmed">Confirmed</option>
+      <option value="Preparing">Preparing</option>
+      <option value="Ready">Ready</option>
+      <option value="Completed">Completed</option>
+      <option value="Cancelled">Cancelled</option>
+    </select>
+  </div>
+
+  <section class="orders-list-card" aria-labelledby="branchCakeListTitle">
+    <div class="orders-list-head">
+      <h2 class="orders-list-title" id="branchCakeListTitle">Booked Cake Orders</h2>
+      <span class="orders-list-sub">Preset &amp; custom cake bookings — view-only</span>
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="ordTable">
+        <thead><tr><th>Order #</th><th>Customer</th><th>Type</th><th>Amount</th><th>Payment</th><th>Production Status</th><th>Action</th></tr></thead>
+        <tbody id="branchOrderRows"><tr><td colspan="7" class="table-empty">Loading booked cake orders…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="orders-list-card" aria-labelledby="branchPackageListTitle">
+    <div class="orders-list-head">
+      <h2 class="orders-list-title" id="branchPackageListTitle">Booked Package Orders</h2>
+      <span class="orders-list-sub">Grazing tables, pastry buffets, party packages &amp; food bundles — view-only</span>
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="bookingTable">
+        <thead><tr><th>Booking #</th><th>Customer</th><th>Package / Event</th><th>Requested For</th><th>Amount</th><th>Payment</th><th>Booking Status</th><th>Action</th></tr></thead>
+        <tbody id="bookingRows"><tr><td colspan="8" class="table-empty">Loading booked package orders…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="orders-list-card" aria-labelledby="branchPosListTitle">
+    <div class="orders-list-head">
+      <h2 class="orders-list-title" id="branchPosListTitle">Walk-in Orders (POS)</h2>
+      <span class="orders-list-sub">From branch POS transactions</span>
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="branchPosTable">
+        <thead><tr><th>Order / Ref</th><th>Customer</th><th>Branch</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody id="branchPosRows"><tr><td colspan="5" class="table-empty">Loading POS orders…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal-overlay" id="orderDetailsModal" role="dialog" aria-modal="true" aria-labelledby="orderDetailsTitle">
+  <section class="modal order-details-modal">
+    <div class="modal-head">
+      <div>
+        <h2 class="modal-title" id="orderDetailsTitle">Order Details</h2>
+        <div class="modal-sub" id="orderDetailsSubtitle"></div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="storefront-order-sections" id="orderDetailsSections"></div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end;">
+      <button class="btn-ghost" type="button" data-close>Close</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<script src="../js/order-management.js"></script>
+</body>
+</html>

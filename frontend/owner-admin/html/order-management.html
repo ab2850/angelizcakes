@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order &amp; Booking Management · Angeliz Cakes</title>
+<link rel="stylesheet" href="../css/order-management.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Order &amp; Booking Management</h1>
+      <p class="page-subtitle">Monitor all orders, walk-in transactions, and customized cakes across branches.</p>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Awaiting Confirmation</div>
+        <div class="kpi-value" id="kpiAwaitingConfirmation">0</div>
+        <div class="kpi-delta up">Orders &amp; bookings awaiting confirmation</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Unpaid Service</div>
+        <div class="kpi-value" id="kpiUnpaidService">0</div>
+        <div class="kpi-delta up">Active orders &amp; bookings awaiting payment</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="order-filter-toolbar">
+      <input class="order-filter-input" type="search" id="ownerOrdSearch" placeholder="Search by order #, customer, branch, or item…">
+      <select class="order-filter-select" id="ownerOrdPeriod" aria-label="Filter by date">
+        <option value="">All dates</option>
+        <option value="today">Today</option>
+        <option value="week">This Week</option>
+        <option value="month">This Month</option>
+      </select>
+      <select class="order-filter-select" id="ownerOrdPayment" aria-label="Filter by payment">
+        <option value="">All payments</option>
+        <option value="paid">Paid</option>
+        <option value="partial_paid">Partial Paid</option>
+        <option value="unpaid">Unpaid</option>
+      </select>
+      <select class="order-filter-select" id="ownerOrdStatus" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Preparing">Preparing</option>
+        <option value="Ready">Ready</option>
+        <option value="Completed">Completed</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">Booked Cake Orders <span class="sub">Preset &amp; custom cake bookings — confirm price to unlock customer Pay Now</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Type</th><th>Amount</th><th>Payment</th><th>Production Status</th><th>Action</th></tr></thead>
+          <tbody id="websiteOrderRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title">Booked Package Orders <span class="sub">Grazing tables, pastry buffets, party packages &amp; food bundles — confirm price to unlock customer Pay Now</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Booking #</th><th>Customer</th><th>Package / Event</th><th>Requested For</th><th>Amount</th><th>Payment</th><th>Booking Status</th><th>Action</th></tr></thead>
+          <tbody id="ownerBookingRows"><tr><td colspan="8">No booked package orders have been submitted.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="card-title" style="flex-wrap:wrap;gap:10px;">
+        <span>Walk-in Orders (POS)</span>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;">
+          <span class="sub">From branch POS transactions</span>
+          <select class="order-filter-select" id="posBranchFilter" aria-label="Filter POS orders by branch" style="min-width:165px;">
+            <option value="">All Branches</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Order / Ref</th><th>Customer</th><th>Branch</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="posOrderRows">
+            <tr><td colspan="5" class="muted">Loading POS orders…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="websiteOrderModal">
+  <section class="modal order-details-modal" role="dialog" aria-modal="true" aria-labelledby="websiteOrderTitle" aria-describedby="websiteOrderSubtitle">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="websiteOrderTitle">Website Order</h2>
+        <div class="order-modal-subtitle" id="websiteOrderSubtitle"></div>
+      </div>
+      <div class="production-status-updater">
+        <div id="orderStatusUpdater" class="order-updater-panel">
+          <div class="order-updater-grid">
+            <div>
+              <label for="websiteOrderProductionStatus" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Status</label>
+              <select id="websiteOrderProductionStatus" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;"></select>
+            </div>
+            <div>
+              <label for="orderFulfillmentSelect" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Fulfillment</label>
+              <select id="orderFulfillmentSelect" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;">
+                <option value="delivery">Delivery</option>
+                <option value="pickup">Pickup</option>
+              </select>
+            </div>
+            <div>
+              <label for="orderEtaInput" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Est. Arrival (ETA)</label>
+              <input id="orderEtaInput" type="text" placeholder="e.g. 2:30 PM - 3:00 PM" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;">
+            </div>
+            <div>
+              <label id="orderQuotePriceLabel" for="orderQuotePrice" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Price (₱) + extra fees</label>
+              <input id="orderQuotePrice" type="number" min="1" step="0.01" placeholder="Price (₱)" aria-label="Order base price in PHP" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;">
+            </div>
+            <div>
+              <label for="orderShippingFee" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Delivery Fee (Fixed ₱)</label>
+              <input id="orderShippingFee" type="number" min="0" step="0.01" readonly tabindex="-1" title="Delivery fee is fixed based on distance or Pickup" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#f5eef0;color:#6b5058;font:inherit;font-size:0.86rem;box-sizing:border-box;cursor:not-allowed;">
+            </div>
+            <div>
+              <button class="btn btn-teal btn-sm" id="updateWebsiteOrderStatus" type="button" style="width:100%;height:38px;border-radius:9px;justify-content:center;">Save &amp; Update</button>
+            </div>
+          </div>
+          <div id="orderPriceChangeNoteWrap" hidden style="margin-top:8px;">
+            <label for="orderPriceChangeNote" style="display:block;font-size:0.75rem;color:#9a4560;font-weight:700;margin-bottom:4px;">Reason for price change (shown to customer)</label>
+            <textarea id="orderPriceChangeNote" rows="6" maxlength="1000" placeholder="Explain why the price changed…" style="width:100%;padding:8px 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.84rem;line-height:1.45;resize:vertical;box-sizing:border-box;"></textarea>
+          </div>
+          <p class="production-status-feedback" id="orderQuoteFinalTotal" style="margin:6px 0 0;font-weight:700;color:#9a4560;"></p>
+          <p class="production-status-feedback" id="websiteOrderStatusFeedback" role="status" aria-live="polite"></p>
+        </div>
+        <div class="booking-status-updater order-updater-panel" id="bookingStatusUpdater" hidden>
+          <div class="order-updater-grid">
+            <div>
+              <label for="bookingStatusSelect" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Booking Status</label>
+              <select id="bookingStatusSelect" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;"></select>
+            </div>
+            <div id="bookingFulfillmentWrap">
+              <label for="bookingFulfillmentSelect" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Fulfillment</label>
+              <select id="bookingFulfillmentSelect" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;">
+                <option value="delivery">Delivery</option>
+                <option value="pickup">Pickup</option>
+              </select>
+            </div>
+            <div>
+              <label for="bookingEtaInput" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Est. Arrival (ETA)</label>
+              <input id="bookingEtaInput" type="text" placeholder="e.g. 2:30 PM - 3:00 PM" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;">
+            </div>
+            <div>
+              <label id="bookingQuotePriceLabel" for="bookingQuotePrice" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Price (₱) + extra fees</label>
+              <input id="bookingQuotePrice" type="number" min="1" step="0.01" placeholder="Price (₱)" aria-label="Booking base price in PHP" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.86rem;box-sizing:border-box;">
+            </div>
+            <div id="bookingShippingFeeWrap">
+              <label for="bookingShippingFee" style="display:block;font-size:0.75rem;font-weight:600;color:#5a4048;margin-bottom:4px;">Delivery Fee (Fixed ₱)</label>
+              <input id="bookingShippingFee" type="number" min="0" step="0.01" readonly tabindex="-1" title="Delivery fee is fixed based on distance or Pickup" style="width:100%;height:38px;padding:0 10px;border:1px solid #e4c5d0;border-radius:9px;background:#f5eef0;color:#6b5058;font:inherit;font-size:0.86rem;box-sizing:border-box;cursor:not-allowed;">
+            </div>
+            <div>
+              <button class="btn btn-teal btn-sm" id="updateBookingStatus" type="button" style="width:100%;height:38px;border-radius:9px;justify-content:center;">Save &amp; Update</button>
+            </div>
+          </div>
+          <div id="bookingPriceChangeNoteWrap" hidden style="margin-top:8px;">
+            <label for="bookingPriceChangeNote" style="display:block;font-size:0.75rem;color:#9a4560;font-weight:700;margin-bottom:4px;">Reason for price change (shown to customer)</label>
+            <textarea id="bookingPriceChangeNote" rows="6" maxlength="1000" placeholder="Explain why the price changed…" style="width:100%;padding:8px 10px;border:1px solid #e4c5d0;border-radius:9px;background:#fff;color:#3a2830;font:inherit;font-size:0.84rem;line-height:1.45;resize:vertical;box-sizing:border-box;"></textarea>
+          </div>
+          <p class="production-status-feedback" id="bookingQuoteFinalTotal" style="margin:6px 0 0;font-weight:700;color:#9a4560;"></p>
+          <p class="production-status-feedback" id="bookingStatusFeedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="storefront-order-sections" id="websiteOrderDetails"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" data-close-website-order>Close</button>
+    </div>
+  </section>
+</div>
+
+<script src="../js/order-management.js"></script>
+</body>
+</html>
