@@ -158,10 +158,10 @@ function renderHomepage() {
           <div class="home-product-copy">
             <h3 class="card-title">${escapeHTML(product.name)}</h3>
             <div class="home-card-action-row">
-              <div class="card-desc home-card-price" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
-                <span style="font-weight:700;">Est. ${escapeHTML(product.price)}</span>
-                ${product.originalPrice ? `<span style="text-decoration:line-through;opacity:0.65;font-size:0.82em;">${escapeHTML(product.originalPrice)}</span>` : ""}
-                ${product.promoLabel ? `<span style="display:inline-block;padding:1px 7px;border-radius:999px;background:#fce4ec;color:#ad1457;font-size:0.74em;font-weight:700;">${escapeHTML(product.promoLabel)}</span>` : ""}
+              <div class="card-desc home-card-price">
+                <span class="home-card-price-main">Est. ${escapeHTML(product.price)}</span>
+                ${product.originalPrice ? `<span class="home-card-price-orig">${escapeHTML(product.originalPrice)}</span>` : ""}
+                ${product.promoLabel ? `<span class="home-card-price-promo">${escapeHTML(product.promoLabel)}</span>` : ""}
               </div>
               <button class="home-product-view" type="button" data-view-product="${escapeHTML(product.id)}">View</button>
             </div>
@@ -248,7 +248,11 @@ function renderHomepage() {
           <span class="home-package-label">${escapeHTML(category.label)}</span>
           <h3>${escapeHTML(service.title)}${paxText ? ` · ${escapeHTML(paxText)}` : ""}</h3>
           <div class="home-card-action-row">
-            <p class="home-package-price">${service.originalPrice ? `<span style="text-decoration:line-through;opacity:0.6;font-size:0.85em;margin-right:6px;">${escapeHTML(service.originalPrice)}</span>` : ""}${escapeHTML(service.price || "Price to be confirmed")}${service.promoLabel ? ` <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:#fce4ec;color:#ad1457;font-size:0.75em;font-weight:700;">${escapeHTML(service.promoLabel)}</span>` : ""}</p>
+            <div class="home-package-price">
+              <span class="home-package-price-main${/\d/.test(String(service.price || "")) ? " is-numeric" : ""}">${escapeHTML(service.price || "Price to be confirmed")}</span>
+              ${service.originalPrice ? `<span class="home-package-price-orig">${escapeHTML(service.originalPrice)}</span>` : ""}
+              ${service.promoLabel ? `<span class="home-card-price-promo">${escapeHTML(service.promoLabel)}</span>` : ""}
+            </div>
             <button class="home-package-view" type="button" data-view-package="${escapeHTML(service.id)}">View</button>
           </div>
         </div>
