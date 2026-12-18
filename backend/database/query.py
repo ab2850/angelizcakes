@@ -11062,6 +11062,7 @@ def list_stock_requests():
                     continue
             out.append({
                 "id": n.id,
+                "ref": d.get("ref") or "",
                 "createdAt": n.createdAt,
                 "title": n.title,
                 "message": n.message,

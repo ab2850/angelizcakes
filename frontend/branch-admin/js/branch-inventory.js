@@ -253,6 +253,9 @@
       const prods = (Array.isArray(prodRes.items) ? prodRes.items : [])
         .filter(item => item && item.showPOS === true && !item.allowCustomization && item.isActive !== false);
       const lots = Array.isArray(lotRes.items) ? lotRes.items : [];
+      if (lots.length + 1 > deliverySeq) {
+        deliverySeq = lots.length + 1;
+      }
       const lotsByProd = new Map();
       lots.forEach(lot => {
         const pid = Number(lot.productId);
@@ -762,6 +765,27 @@
   let activeReceivingStockReqId = null;
   let branchStockRequests = [];
 
+  function syncRequestSeqFromHistory() {
+    const ownReqs = (branchStockRequests || []).filter(r => r.isOwnRequest !== false);
+    let maxNum = ownReqs.length;
+    ownReqs.forEach(r => {
+      const refStr = String(r.ref || r.details?.ref || '');
+      const match = refStr.match(/(\d+)\s*$/);
+      if (match) {
+        const parsed = parseInt(match[1], 10);
+        if (Number.isFinite(parsed) && parsed > maxNum) maxNum = parsed;
+      }
+    });
+    const nextSeq = Math.max(1, maxNum + 1);
+    if (nextSeq > requestSeq) {
+      requestSeq = nextSeq;
+    }
+    const reqRefEl = $('#reqRef');
+    if (reqRefEl && $('#requestModal')?.classList.contains('show')) {
+      reqRefEl.value = 'REQ-' + String(requestSeq).padStart(4, '0');
+    }
+  }
+
   async function loadBranchStockRequests() {
     const tbody = $('#branchStockRequestRows');
     if (!tbody) return;
@@ -770,6 +794,7 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not load stock requests.');
       branchStockRequests = Array.isArray(data.items) ? data.items : [];
+      syncRequestSeqFromHistory();
       renderBranchStockRequests();
       renderWasteKpi();
     } catch (err) {
