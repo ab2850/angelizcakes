@@ -1794,7 +1794,7 @@ def receive_branch_inventory():
     data = request.get_json(silent=True)
     supported_fields = {
         "productId", "newProduct", "batchCode", "quantity", "minStock",
-        "unit", "receivedAt", "expiresAt", "unitPrice",
+        "unit", "receivedAt", "expiresAt", "unitPrice", "stockRequestId",
     }
     if not isinstance(data, dict) or set(data) - supported_fields:
         return _json_error("A valid product delivery is required", 400)
