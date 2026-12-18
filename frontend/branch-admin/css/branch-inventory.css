@@ -203,6 +203,15 @@ select.inp{cursor:pointer;appearance:none;font-weight:700;
 .delivery-item + .delivery-item{border-top:1px solid var(--pink-100)}
 .delivery-item-name{font-size:12.5px;font-weight:800;color:var(--ink)}
 .delivery-item-meta{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.delivery-item-waste{font-size:11px;color:#B45309;font-weight:700;margin-top:3px}
+.delivery-waste-box{
+  margin-top:12px;margin-bottom:4px;padding:12px 14px;border-radius:12px;
+  border:1px solid #f5d8a8;background:#fffbf2;display:grid;gap:8px;
+}
+.delivery-waste-box[hidden]{display:none}
+.delivery-waste-head{display:grid;gap:2px}
+.delivery-waste-head strong{font-size:12px;font-weight:800;color:#9A5B13}
+.delivery-waste-head span{font-size:11px;font-weight:600;color:#7C5D34;line-height:1.45}
 .btn-remove{
   border:1px solid rgba(220,38,38,.25);background:rgba(220,38,38,.06);color:#B91C1C;
   font-size:10.5px;font-weight:800;font-family:inherit;padding:5px 10px;border-radius:8px;cursor:pointer;

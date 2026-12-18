@@ -189,6 +189,28 @@
         <button type="button" class="btn-ghost" id="addItemBtn">Add</button>
       </div>
 
+      <div class="delivery-waste-box" id="delWasteReasonWrap" hidden>
+        <div class="delivery-waste-head">
+          <strong id="delWasteReasonTitle">Received quantity is below approved stock</strong>
+          <span id="delWasteReasonSub">Select why the missing units went to waste so it autofills your daily report.</span>
+        </div>
+        <div class="field">
+          <label for="delWasteReason">Waste Reason *</label>
+          <select class="inp" id="delWasteReason">
+            <option value="">Select reason…</option>
+            <option value="expired">Expired (past sell-by date)</option>
+            <option value="spoiled">Spoiled / Damaged</option>
+            <option value="broken">Dropped / Broken</option>
+            <option value="quality">Quality defect</option>
+            <option value="return">Customer return</option>
+            <option value="overproduction">Overproduction</option>
+            <option value="storage">Storage / temperature issue</option>
+            <option value="theft">Theft / Loss</option>
+            <option value="other">Other (specify in notes)</option>
+          </select>
+        </div>
+      </div>
+
       <div class="delivery-items" id="deliveryItems"></div>
     </div>
 

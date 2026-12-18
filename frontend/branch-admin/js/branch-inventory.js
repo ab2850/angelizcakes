@@ -9,6 +9,17 @@
   ));
 
   const DAY = 86400000;
+  const DELIVERY_WASTE_REASONS = [
+    { v: 'expired',        t: 'Expired (past sell-by date)' },
+    { v: 'spoiled',        t: 'Spoiled / Damaged' },
+    { v: 'broken',         t: 'Dropped / Broken' },
+    { v: 'quality',        t: 'Quality defect' },
+    { v: 'return',         t: 'Customer return' },
+    { v: 'overproduction', t: 'Overproduction' },
+    { v: 'storage',        t: 'Storage / temperature issue' },
+    { v: 'theft',          t: 'Theft / Loss' },
+    { v: 'other',          t: 'Other (specify in notes)' }
+  ];
 
   function isoDate(offsetDays){
     const d = new Date();
@@ -364,8 +375,11 @@
     $('#delDate').value = isoDate(0);
     $('#delQty').value = '';
     $('#delExpiry').value = '';
+    if ($('#delWasteReason')) $('#delWasteReason').value = '';
+    if ($('#delWasteReasonWrap')) $('#delWasteReasonWrap').hidden = true;
 
     fillDeliverySelect();
+    syncDeliveryQtyLimit();
     renderDeliveryItems();
     showOverlay('#deliveryModal');
   }
@@ -382,7 +396,10 @@
       '<div class="delivery-item">' +
         '<div>' +
           '<div class="delivery-item-name">' + esc(it.name) + '</div>' +
-          '<div class="delivery-item-meta">Qty ' + it.qty + ' · Expires ' + fmtDate(it.expiry) + '</div>' +
+          '<div class="delivery-item-meta">Qty ' + it.qty + (it.approvedQty ? (' of ' + it.approvedQty) : '') + ' · Expires ' + fmtDate(it.expiry) + '</div>' +
+          (it.shortageQty > 0
+            ? '<div class="delivery-item-waste">' + it.shortageQty + ' waste (' + esc(it.wasteReasonLabel || it.wasteReason || 'Unspecified') + ')</div>'
+            : '') +
         '</div>' +
         '<button type="button" class="btn-remove" data-remove="' + i + '">Remove</button>' +
       '</div>'
@@ -413,6 +430,10 @@
   function syncDeliveryQtyLimit() {
     const qtyInput = $('#delQty');
     const productId = $('#delProduct')?.value;
+    const wasteWrap = $('#delWasteReasonWrap');
+    const wasteTitle = $('#delWasteReasonTitle');
+    const wasteSub = $('#delWasteReasonSub');
+    const wasteSel = $('#delWasteReason');
     if (!qtyInput) return;
     const product = catalog.find(p => p.id === productId);
     const maxQty = getMaxApprovedStockForProduct(product);
@@ -423,9 +444,31 @@
       qtyInput.removeAttribute('max');
       qtyInput.placeholder = 'Qty';
     }
+    if (wasteWrap) {
+      const rawQty = String(qtyInput.value || '').trim();
+      const enteredQty = rawQty ? Number(rawQty) : 0;
+      const alreadyQueued = productId
+        ? deliveryItems.filter(it => it.productId === productId).reduce((sum, it) => sum + Number(it.qty || 0), 0)
+        : 0;
+      const combinedQty = alreadyQueued + (Number.isFinite(enteredQty) ? enteredQty : 0);
+      const hasShortage = Boolean(product && maxQty > 0 && Number.isInteger(enteredQty) && enteredQty >= 1 && combinedQty < maxQty);
+      wasteWrap.hidden = !hasShortage;
+      if (hasShortage) {
+        const shortage = maxQty - combinedQty;
+        if (wasteTitle) {
+          wasteTitle.textContent = `Shortage detected: ${shortage} of ${maxQty} approved unit${maxQty === 1 ? '' : 's'} not received (${shortage} waste)`;
+        }
+        if (wasteSub) {
+          wasteSub.textContent = `Select why the ${shortage} missing unit${shortage === 1 ? '' : 's'} went to waste — this will automatically autofill in your Daily Branch Report.`;
+        }
+      } else if (wasteSel) {
+        wasteSel.value = '';
+      }
+    }
   }
 
   $('#delProduct')?.addEventListener('change', syncDeliveryQtyLimit);
+  $('#delQty')?.addEventListener('input', syncDeliveryQtyLimit);
 
   $('#addItemBtn').addEventListener('click', () => {
     const productId = $('#delProduct').value;
@@ -457,16 +500,51 @@
       return;
     }
 
+    const shortageQty = Math.max(0, maxAllowed - (alreadyQueued + qty));
+    let wasteReason = '';
+    let wasteReasonLabel = '';
+    if (shortageQty > 0) {
+      wasteReason = String($('#delWasteReason')?.value || '').trim();
+      if (!wasteReason) {
+        syncDeliveryQtyLimit();
+        toast(`Received quantity is below approved max (${maxAllowed}). Please select a waste reason.`, 'warn');
+        $('#delWasteReason')?.focus();
+        return;
+      }
+      wasteReasonLabel = (DELIVERY_WASTE_REASONS.find(r => r.v === wasteReason) || {}).t || wasteReason;
+    }
+
     const existing = deliveryItems.find(it => it.productId === productId && it.expiry === expiry);
     if(existing){
       existing.qty += qty;
+      existing.approvedQty = maxAllowed;
+      existing.shortageQty = shortageQty;
+      existing.wasteReason = shortageQty > 0 ? wasteReason : '';
+      existing.wasteReasonLabel = shortageQty > 0 ? wasteReasonLabel : '';
     } else {
-      deliveryItems.push({ productId, name: product.name, qty, expiry });
+      deliveryItems.forEach(it => {
+        if (it.productId === productId) {
+          it.shortageQty = 0;
+          it.wasteReason = '';
+          it.wasteReasonLabel = '';
+        }
+      });
+      deliveryItems.push({
+        productId,
+        name: product.name,
+        qty,
+        expiry,
+        approvedQty: maxAllowed,
+        shortageQty,
+        wasteReason,
+        wasteReasonLabel
+      });
     }
 
     $('#delProduct').value = '';
     $('#delQty').value = '';
     $('#delExpiry').value = '';
+    if ($('#delWasteReason')) $('#delWasteReason').value = '';
     syncDeliveryQtyLimit();
 
     renderDeliveryItems();
@@ -477,6 +555,7 @@
     const btn = e.target.closest('[data-remove]');
     if(!btn) return;
     deliveryItems.splice(Number(btn.dataset.remove), 1);
+    syncDeliveryQtyLimit();
     renderDeliveryItems();
   });
 
@@ -551,7 +630,8 @@
           expiresAt: item.expiry || undefined,
           batchCode: genBatch(),
           receivedAt: deliveryDate,
-          ...(matchingReqId ? { stockRequestId: matchingReqId } : {})
+          ...(matchingReqId ? { stockRequestId: matchingReqId } : {}),
+          ...(item.wasteReason ? { wasteReason: item.wasteReason, wasteReasonLabel: item.wasteReasonLabel || item.wasteReason } : {})
         });
         receivedProducts.push(product);
         qtyByProductId.set(String(product.dbId), (qtyByProductId.get(String(product.dbId)) || 0) + qtyInt);

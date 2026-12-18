@@ -73,6 +73,9 @@
     const id = 'p' + (++productSeq);
     const tr = document.createElement('tr');
     tr.dataset.id = id;
+    if (data.productId != null && data.productId !== '') {
+      tr.dataset.productId = String(data.productId);
+    }
     const unit = data.unit || 'pcs';
 
     tr.innerHTML = `
@@ -97,6 +100,7 @@
     const id = 'w' + (++wasteSeq);
     const tr = document.createElement('tr');
     tr.dataset.id = id;
+    if (data.source) tr.dataset.source = String(data.source);
 
     tr.innerHTML = `
       <td><select class="cell-input w-product"></select></td>
@@ -211,6 +215,7 @@
     let activeInventory = [];
     let autoProducts = [];
     let autoWaste = [];
+    let autoNotes = '';
     let posTransactions = 0;
     let posSales = 0;
     if (window.branchAdminApi?.getBranchReportSummary) {
@@ -231,6 +236,7 @@
         autoWaste = Array.isArray(rawSummary?.autoWaste)
           ? rawSummary.autoWaste
           : (Array.isArray(summary.autoWaste) ? summary.autoWaste : []);
+        autoNotes = String(rawSummary?.autoNotes ?? summary.autoNotes ?? '').trim();
       } catch (err) {
         body.innerHTML = `
           <tr>
@@ -257,6 +263,7 @@
     let list = [];
     if (autoProducts.length) {
       list = autoProducts.map(p => ({
+        productId: p.productId ?? null,
         name: String(p.productName || p.name || '').trim(),
         unit: String(p.unit || 'pcs').trim() || 'pcs',
         onhand: num(p.onHandOpening ?? p.onhand ?? 0),
@@ -313,6 +320,7 @@
         </tr>`;
     } else {
       list.forEach(p => addProductRow({
+        productId: p.productId ?? null,
         name: p.name,
         unit: p.unit,
         onhand: p.onhand ?? 0,
@@ -327,11 +335,18 @@
       if (autoWaste.length) {
         const prodRowList = [...document.querySelectorAll('#movementBody tr')];
         autoWaste.forEach(w => {
-          const wRow = addWasteRow({ qty: num(w.quantity), reason: w.reason || 'spoiled' });
+          const wRow = addWasteRow({
+            qty: num(w.quantity),
+            reason: w.reason || 'spoiled',
+            source: w.source || ''
+          });
           refreshWasteOptions();
-          const matchProdRow = prodRowList.find(r =>
-            String(r.querySelector('.p-name')?.value || '').trim().toLowerCase() === String(w.product || '').trim().toLowerCase()
-          );
+          const matchProdRow = prodRowList.find(r => {
+            if (w.productId != null && r.dataset.productId && String(r.dataset.productId) === String(w.productId)) {
+              return true;
+            }
+            return String(r.querySelector('.p-name')?.value || '').trim().toLowerCase() === String(w.product || '').trim().toLowerCase();
+          });
           if (wRow && matchProdRow) {
             const sel = wRow.querySelector('.w-product');
             if (sel) sel.value = matchProdRow.dataset.id;
@@ -340,6 +355,11 @@
       } else {
         addWasteRow();
       }
+    }
+    const notesEl = document.getElementById('notes');
+    if (notesEl && autoNotes && (!notesEl.value.trim() || notesEl.dataset.autofilled === '1')) {
+      notesEl.value = autoNotes;
+      notesEl.dataset.autofilled = '1';
     }
     refreshWasteOptions();
     recalcAll();
@@ -453,13 +473,16 @@
       const prodName = row?.querySelector('.p-name')
         ? row.querySelector('.p-name').value.trim()
         : '(unknown)';
+      const rawDbProductId = row?.dataset.productId ? Number(row.dataset.productId) : null;
 
       wasteEntries.push({
+        ...(Number.isInteger(rawDbProductId) && rawDbProductId > 0 ? { productId: rawDbProductId } : {}),
         product: prodName,
         quantity: qty,
         reason,
         reasonLabel: (WASTE_REASONS.find(r => r.v === reason) || {}).t || reason,
-        isExpired: reason === 'expired'
+        isExpired: reason === 'expired',
+        ...(wr.dataset.source ? { source: wr.dataset.source } : {})
       });
     });
 
@@ -533,6 +556,12 @@
       if (typeof window.refreshSalesFinancialReports === 'function') {
         window.refreshSalesFinancialReports();
       }
+      if (typeof window.refreshBranchInventory === 'function') {
+        window.refreshBranchInventory();
+      }
+      if (typeof window.refreshPosTerminal === 'function') {
+        window.refreshPosTerminal();
+      }
     } catch (err) {
       console.error('Could not submit the daily branch inventory report.', err);
       showToast(err.message || 'Report could not be saved. Please try again.', 'error');
@@ -566,6 +595,11 @@
       const rows = document.querySelectorAll('#wasteBody tr');
       const last = rows[rows.length - 1];
       last?.querySelector('.w-product')?.focus();
+    });
+
+    const notesField = document.getElementById('notes');
+    notesField?.addEventListener('input', () => {
+      delete notesField.dataset.autofilled;
     });
 
     document.getElementById('movementBody')?.addEventListener('input', recalcAll);

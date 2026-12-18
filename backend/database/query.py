@@ -1795,6 +1795,7 @@ def receive_branch_inventory():
     supported_fields = {
         "productId", "newProduct", "batchCode", "quantity", "minStock",
         "unit", "receivedAt", "expiresAt", "unitPrice", "stockRequestId",
+        "wasteReason", "wasteReasonLabel",
     }
     if not isinstance(data, dict) or set(data) - supported_fields:
         return _json_error("A valid product delivery is required", 400)
@@ -1894,6 +1895,21 @@ def receive_branch_inventory():
 
     raw_stock_req_id = data.get("stockRequestId")
     stock_request_id = str(raw_stock_req_id).strip()[:120] if isinstance(raw_stock_req_id, str) and raw_stock_req_id.strip() else None
+    allowed_waste_reasons = {
+        "expired": "Expired (past sell-by date)",
+        "spoiled": "Spoiled / Damaged",
+        "broken": "Dropped / Broken",
+        "quality": "Quality defect",
+        "return": "Customer return",
+        "overproduction": "Overproduction",
+        "storage": "Storage / temperature issue",
+        "theft": "Theft / Loss",
+        "other": "Other (specify in notes)",
+    }
+    raw_waste_reason = str(data.get("wasteReason") or "").strip().lower()[:60]
+    waste_reason = raw_waste_reason if raw_waste_reason in allowed_waste_reasons else ""
+    raw_waste_reason_label = str(data.get("wasteReasonLabel") or "").strip()[:120]
+    waste_reason_label = allowed_waste_reasons.get(waste_reason) or raw_waste_reason_label
 
     identity = _current_identity()
     if identity.get("role") == "admin" and new_product_data is not None:
@@ -1983,17 +1999,25 @@ def receive_branch_inventory():
                         f"Logged quantity ({quantity}) exceeds the approved requested stock ({matched_approved_qty}) for {product.name}."
                     )
                 waste_qty = max(0, matched_approved_qty - quantity)
+                if waste_qty > 0 and not waste_reason:
+                    raise ValueError(
+                        f"Logged quantity ({quantity}) is below approved stock ({matched_approved_qty}). Please select a waste reason."
+                    )
                 now_iso = datetime.now(timezone.utc).isoformat()
                 matched_stock_req_det["status"] = "Received"
                 matched_stock_req_det["receivedQty"] = quantity
                 matched_stock_req_det["wasteQty"] = waste_qty
+                if waste_qty > 0:
+                    matched_stock_req_det["wasteReason"] = waste_reason or "spoiled"
+                    matched_stock_req_det["wasteReasonLabel"] = waste_reason_label or allowed_waste_reasons.get(waste_reason, "Spoiled / Damaged")
                 matched_stock_req_det["receivedAt"] = now_iso
                 matched_stock_req_det["receivedBy"] = identity.get("name") or identity.get("email") or "Branch Admin"
                 await transaction.notification.update(
                     where={"id": matched_stock_req.id},
                     data={"details": Json(matched_stock_req_det), "isRead": True},
                 )
-                await _create_notification(
+                reason_suffix = f" — {matched_stock_req_det.get('wasteReasonLabel')}" if waste_qty > 0 and matched_stock_req_det.get("wasteReasonLabel") else ""
+                await _create_admin_notification(
                     transaction,
                     branch_id=None,
                     category="Inventory",
@@ -2001,7 +2025,7 @@ def receive_branch_inventory():
                     title=f"Stock Received — {branch.name}",
                     message=(
                         f"{branch.name} received {quantity} of {matched_approved_qty} approved units of {product.name}"
-                        + (f" ({waste_qty} delivery shortage/waste)." if waste_qty > 0 else ".")
+                        + (f" ({waste_qty} delivery shortage/waste{reason_suffix})." if waste_qty > 0 else ".")
                     ),
                 )
 
@@ -4235,6 +4259,7 @@ def branch_daily_report_summary():
                 continue
             k = pname.lower()
             current_stock_by_key[k] = {
+                "productId": bi.productId,
                 "productName": pname,
                 "unit": "pcs",
                 "currentStock": max(0, int(bi.quantity or 0)),
@@ -4250,17 +4275,45 @@ def branch_daily_report_summary():
             if k not in {str(bi.product.name or "").strip().lower() for bi in branch_invs if bi.product}:
                 current_stock_by_key[k]["currentStock"] += int(a_item["quantity"] or 0)
 
+        def _to_manila_date_str(raw_ts: Any) -> str:
+            s = str(raw_ts or "").strip()
+            if not s:
+                return ""
+            if len(s) == 10 and s[4] == "-" and s[7] == "-":
+                return s
+            try:
+                dt_obj = datetime.fromisoformat(s.replace("Z", "+00:00"))
+                if dt_obj.tzinfo is None:
+                    dt_obj = dt_obj.replace(tzinfo=timezone.utc)
+                return dt_obj.astimezone(manila_timezone).date().isoformat()
+            except ValueError:
+                return s[:10]
+
         expired_by_key: dict[str, dict[str, Any]] = {}
+        expiring_soon_notes: list[str] = []
+        tomorrow_iso = (report_date + timedelta(days=1)).isoformat()
         for lot in stock_lots:
             exp_str = str(lot.expiresAt or "")[:10]
-            if exp_str and exp_str <= report_date_iso and int(lot.quantity or 0) > 0:
+            lot_qty = int(lot.quantity or 0)
+            if exp_str and lot_qty > 0:
                 pname = (lot.product.name if lot.product else None) or lot.itemName or f"Product #{lot.productId}"
-                k = pname.strip().lower()
-                cur = expired_by_key.get(k) or {"product": pname, "quantity": 0, "reason": "expired"}
-                cur["quantity"] += int(lot.quantity or 0)
-                expired_by_key[k] = cur
+                if exp_str <= report_date_iso:
+                    k = pname.strip().lower()
+                    cur = expired_by_key.get(k) or {
+                        "productId": lot.productId,
+                        "product": pname,
+                        "quantity": 0,
+                        "reason": "expired",
+                        "source": "expired_lot",
+                    }
+                    cur["quantity"] += lot_qty
+                    expired_by_key[k] = cur
+                elif exp_str == tomorrow_iso:
+                    expiring_soon_notes.append(f"{pname} ({lot_qty} pcs expiring {exp_str})")
         auto_waste_list.extend(expired_by_key.values())
 
+        shortage_by_key: dict[str, int] = {}
+        shortage_notes: list[str] = []
         for rn in stock_reqs:
             det = rn.details if isinstance(rn.details, dict) else {}
             src_id = det.get("sourceBranchId")
@@ -4272,33 +4325,69 @@ def branch_daily_report_summary():
                 continue
             if str(det.get("status") or "").strip().lower() != "received":
                 continue
-            rcv_at = str(det.get("receivedAt") or "")[:10]
-            if rcv_at and rcv_at != report_date_iso:
+            rcv_date_ph = _to_manila_date_str(det.get("receivedAt"))
+            if rcv_date_ph and rcv_date_ph != report_date_iso:
                 continue
             w_qty = int(det.get("wasteQty") or 0)
             if w_qty > 0:
+                w_pname = str(det.get("productName") or "Product").strip()
+                w_reason = str(det.get("wasteReason") or "spoiled").strip().lower() or "spoiled"
+                w_reason_label = str(det.get("wasteReasonLabel") or w_reason).strip()
+                w_key = w_pname.lower()
+                shortage_by_key[w_key] = shortage_by_key.get(w_key, 0) + w_qty
                 auto_waste_list.append({
-                    "product": str(det.get("productName") or "Product"),
+                    "productId": det.get("productId"),
+                    "product": w_pname,
                     "quantity": w_qty,
-                    "reason": "spoiled",
+                    "reason": w_reason,
+                    "reasonLabel": w_reason_label,
+                    "source": "delivery_shortage",
                 })
+                shortage_notes.append(f"{w_pname}: {w_qty} unit(s) ({w_reason_label})")
+
+        low_stock_notes: list[str] = []
+        for bi in branch_invs:
+            if bi.product is None or not bi.product.showPOS or bi.product.allowCustomization or not bi.product.isActive:
+                continue
+            cur_q = max(0, int(bi.quantity or 0))
+            thresh = max(1, int(bi.lowStockThreshold or 5))
+            if cur_q <= thresh:
+                low_stock_notes.append(f"{bi.product.name} ({cur_q} pcs left)")
+
+        auto_notes_lines: list[str] = []
+        if shortage_notes:
+            auto_notes_lines.append("Delivery shortage/waste: " + "; ".join(shortage_notes) + ".")
+        if expired_by_key:
+            exp_txt = "; ".join(f"{v['product']} ({v['quantity']} pcs)" for v in expired_by_key.values())
+            auto_notes_lines.append("Expired stock logged: " + exp_txt + ".")
+        if expiring_soon_notes:
+            auto_notes_lines.append("Expiring tomorrow: " + "; ".join(expiring_soon_notes) + ".")
+        if low_stock_notes:
+            auto_notes_lines.append("Low stock / restock needed: " + "; ".join(low_stock_notes) + ".")
+        auto_notes_text = "\n".join(auto_notes_lines)
 
         all_keys = list(dict.fromkeys(
-            list(delivered_by_key.keys()) + list(pos_sold_by_key.keys()) + list(current_stock_by_key.keys())
+            list(delivered_by_key.keys()) + list(pos_sold_by_key.keys()) + list(current_stock_by_key.keys()) + list(shortage_by_key.keys())
         ))
         for k in all_keys:
             d_rec = delivered_by_key.get(k)
             s_rec = pos_sold_by_key.get(k)
             c_rec = current_stock_by_key.get(k)
-            pname = (d_rec or s_rec or c_rec)["productName"]
-            unit = (d_rec or c_rec or s_rec).get("unit") or "pcs"
-            delivered_q = int((d_rec or {}).get("delivered") or 0)
+            shortage_q = int(shortage_by_key.get(k) or 0)
+            pname = (d_rec or s_rec or c_rec or {}).get("productName") or next(
+                (w["product"] for w in auto_waste_list if w["product"].strip().lower() == k),
+                "Product",
+            )
+            unit = (d_rec or c_rec or s_rec or {}).get("unit") or "pcs"
+            received_q = int((d_rec or {}).get("delivered") or 0)
+            delivered_q = received_q + shortage_q
             sold_q = int((s_rec or {}).get("sold") or 0)
             cur_stock_q = int((c_rec or {}).get("currentStock") or 0)
             if delivered_q == 0 and sold_q == 0 and cur_stock_q == 0:
                 continue
-            opening_q = max(0, cur_stock_q + sold_q - delivered_q)
+            opening_q = max(0, cur_stock_q + sold_q - received_q)
             auto_products_list.append({
+                "productId": (c_rec or {}).get("productId"),
                 "productName": pname,
                 "unit": unit,
                 "onHandOpening": opening_q,
@@ -4307,6 +4396,7 @@ def branch_daily_report_summary():
             })
     except Exception:
         logger.exception("Could not load daily delivery lots for branch report summary")
+        auto_notes_text = ""
 
     summary_payload = {
         "totalOrders": len(pos_orders),
@@ -4324,6 +4414,7 @@ def branch_daily_report_summary():
         "activeInventory": active_inventory_list,
         "autoProducts": auto_products_list,
         "autoWaste": auto_waste_list,
+        "autoNotes": auto_notes_text,
     }
     return jsonify({
         "summary": summary_payload,
@@ -4333,6 +4424,7 @@ def branch_daily_report_summary():
         "activeInventory": active_inventory_list,
         "autoProducts": auto_products_list,
         "autoWaste": auto_waste_list,
+        "autoNotes": auto_notes_text,
     })
 
 
@@ -4441,17 +4533,25 @@ def create_branch_daily_report():
             if not isinstance(entry, dict):
                 continue
             w_product = str(entry.get("product") or "").strip()[:160]
+            raw_w_pid = entry.get("productId")
+            try:
+                w_product_id = int(raw_w_pid) if raw_w_pid not in (None, "") and not isinstance(raw_w_pid, bool) else None
+            except (TypeError, ValueError):
+                w_product_id = None
             w_qty = _safe_amount(entry.get("quantity"))
             w_reason = str(entry.get("reason") or "").strip()[:60]
             w_label = str(entry.get("reasonLabel") or w_reason).strip()[:120]
             if not w_product or w_qty <= 0:
                 continue
+            w_source = str(entry.get("source") or "").strip().lower()[:40]
             sanitized_waste.append({
+                **({"productId": w_product_id} if w_product_id and w_product_id > 0 else {}),
                 "product": w_product,
                 "quantity": w_qty,
                 "reason": w_reason,
                 "reasonLabel": w_label,
                 "isExpired": bool(entry.get("isExpired", w_reason.lower() == "expired")),
+                **({"source": w_source} if w_source else {}),
             })
 
         total_onhand_val = round(sum(p["onHandOpening"] for p in sanitized_products), 2)
@@ -4565,7 +4665,164 @@ def create_branch_daily_report():
             })
             if existing is not None:
                 return None
-            return await transaction.branchdailyreport.create(data=prepared)
+
+            report_record_created = await transaction.branchdailyreport.create(data=prepared)
+
+            if sanitized_waste:
+                branch_invs = await transaction.branchinventory.find_many(
+                    where={"branchId": branch_id},
+                    include={"product": True},
+                )
+                inv_by_pid = {bi.productId: bi for bi in branch_invs if bi.productId is not None}
+                inv_by_name = {
+                    str(bi.product.name or "").strip().lower(): bi
+                    for bi in branch_invs
+                    if bi.product is not None and str(bi.product.name or "").strip()
+                }
+                all_branch_lots = await transaction.inventorylot.find_many(
+                    where={"branchId": branch_id, "quantity": {"gt": 0}},
+                    include={"product": True},
+                    order=[{"expiresAt": "asc"}, {"receivedAt": "asc"}, {"id": "asc"}],
+                )
+                report_date_iso = report_date.isoformat()
+                manila_tz = timezone(timedelta(hours=8))
+                already_excluded_by_key: dict[str, int] = {}
+                day_stock_reqs = await transaction.notification.find_many(
+                    where={"id": {"startswith": "stock-req-"}},
+                    order={"createdAt": "desc"},
+                    take=100,
+                )
+                for rn in day_stock_reqs:
+                    det = rn.details if isinstance(rn.details, dict) else {}
+                    src_id = det.get("sourceBranchId")
+                    try:
+                        src_int = int(src_id) if src_id not in (None, "") else rn.branchId
+                    except (TypeError, ValueError):
+                        src_int = rn.branchId
+                    if src_int != branch_id:
+                        continue
+                    if str(det.get("status") or "").strip().lower() != "received":
+                        continue
+                    raw_rcv = str(det.get("receivedAt") or "").strip()
+                    rcv_ph_date = ""
+                    if raw_rcv:
+                        try:
+                            dt_obj = datetime.fromisoformat(raw_rcv.replace("Z", "+00:00"))
+                            if dt_obj.tzinfo is None:
+                                dt_obj = dt_obj.replace(tzinfo=timezone.utc)
+                            rcv_ph_date = dt_obj.astimezone(manila_tz).date().isoformat()
+                        except ValueError:
+                            rcv_ph_date = raw_rcv[:10]
+                    if rcv_ph_date and rcv_ph_date != report_date_iso:
+                        continue
+                    sh_qty = int(det.get("wasteQty") or 0)
+                    if sh_qty > 0:
+                        sh_key = str(det.get("productName") or "").strip().lower()
+                        if sh_key:
+                            already_excluded_by_key[sh_key] = already_excluded_by_key.get(sh_key, 0) + sh_qty
+
+                deduction_summary: list[dict[str, Any]] = []
+
+                for w_entry in sanitized_waste:
+                    reported_qty = int(round(float(w_entry.get("quantity") or 0)))
+                    if reported_qty <= 0:
+                        continue
+                    w_pid = w_entry.get("productId")
+                    w_name_lc = str(w_entry.get("product") or "").strip().lower()
+                    is_expired_waste = bool(w_entry.get("isExpired"))
+
+                    # Delivery shortages were never added to BranchInventory/InventoryLot on receipt;
+                    # skip re-deducting only those already-excluded shortage units so stock stays exact.
+                    already_excl = already_excluded_by_key.get(w_name_lc, 0) if w_name_lc else 0
+                    skip_qty = 0
+                    if already_excl > 0 and (w_entry.get("source") == "delivery_shortage" or not is_expired_waste):
+                        skip_qty = min(reported_qty, already_excl)
+                        already_excluded_by_key[w_name_lc] = already_excl - skip_qty
+                    deduct_qty = reported_qty - skip_qty
+                    if deduct_qty <= 0:
+                        continue
+
+                    matched_inv = inv_by_pid.get(w_pid) if w_pid else None
+                    if matched_inv is None and w_name_lc:
+                        matched_inv = inv_by_name.get(w_name_lc)
+                    resolved_pid = matched_inv.productId if matched_inv is not None else w_pid
+
+                    matching_lots = [
+                        lt for lt in all_branch_lots
+                        if int(lt.quantity or 0) > 0 and (
+                            (resolved_pid is not None and lt.productId == resolved_pid)
+                            or (
+                                w_name_lc
+                                and (
+                                    str((lt.product.name if lt.product else None) or lt.itemName or "").strip().lower() == w_name_lc
+                                )
+                            )
+                        )
+                    ]
+                    if is_expired_waste:
+                        expired_lots = [
+                            lt for lt in matching_lots
+                            if lt.expiresAt is not None and str(lt.expiresAt)[:10] <= report_date_iso
+                        ]
+                        other_lots = [lt for lt in matching_lots if lt not in expired_lots]
+                        ordered_lots = expired_lots + other_lots
+                    else:
+                        active_lots = [
+                            lt for lt in matching_lots
+                            if lt.expiresAt is None or str(lt.expiresAt)[:10] > report_date_iso
+                        ]
+                        expired_lots = [lt for lt in matching_lots if lt not in active_lots]
+                        ordered_lots = active_lots + expired_lots
+
+                    remaining_lot_deduct = deduct_qty
+                    total_lot_deducted = 0
+                    for lt in ordered_lots:
+                        if remaining_lot_deduct <= 0:
+                            break
+                        cur_lt_qty = int(lt.quantity or 0)
+                        take_qty = min(cur_lt_qty, remaining_lot_deduct)
+                        if take_qty > 0:
+                            await transaction.inventorylot.update(
+                                where={"id": lt.id},
+                                data={"quantity": {"decrement": take_qty}},
+                            )
+                            lt.quantity = cur_lt_qty - take_qty
+                            remaining_lot_deduct -= take_qty
+                            total_lot_deducted += take_qty
+
+                    inv_deducted = 0
+                    if matched_inv is not None:
+                        cur_inv_qty = int(matched_inv.quantity or 0)
+                        inv_deducted = min(cur_inv_qty, deduct_qty)
+                        if inv_deducted > 0:
+                            await transaction.branchinventory.update(
+                                where={"id": matched_inv.id},
+                                data={"quantity": {"decrement": inv_deducted}},
+                            )
+                            matched_inv.quantity = cur_inv_qty - inv_deducted
+
+                    if total_lot_deducted > 0 or inv_deducted > 0:
+                        deduction_summary.append({
+                            "product": w_entry.get("product"),
+                            "productId": resolved_pid,
+                            "reportedQty": deduct_qty,
+                            "inventoryDeducted": inv_deducted,
+                            "lotsDeducted": total_lot_deducted,
+                            "reason": w_entry.get("reason"),
+                        })
+
+                if deduction_summary:
+                    await _write_audit_log(
+                        transaction,
+                        identity,
+                        "inventory_waste_deducted",
+                        "BranchDailyReport",
+                        str(report_record_created.id),
+                        branch_id,
+                        {"reportDate": report_date_iso, "deductions": deduction_summary},
+                    )
+
+            return report_record_created
 
     try:
         record = _db(create_report)
@@ -4576,6 +4833,8 @@ def create_branch_daily_report():
         return _json_error("Could not save the daily branch report", 500)
     if record is None:
         return _json_error("A report already exists for this branch and date", 409)
+    if sanitized_waste:
+        _CATALOG_CACHE.clear()
     return jsonify({"item": _serialize(record)}), 201
 
 
