@@ -21,7 +21,7 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   });
 });
 
-const FIXED_SHAPES = ['Round', 'Heart', 'Rectangle'];
+const FIXED_SHAPES = ['Round', 'Heart', 'Square'];
 const SHAPE_FIELD_MAP = {
   Round: 'size_round',
   Heart: 'size_heart',
@@ -60,7 +60,7 @@ function renderSteps() {
           : `<button class="btn btn-outline btn-sm" onclick="openManageStepsModal(${s.id})">Edit</button>`}
       </div>
       <div class="strong" style="font-size:13px;margin:6px 0 2px;">${escapeStepText(s.name)}</div>
-      ${s.fixed ? '<div class="muted" style="font-size:11px;">Layer / Tier · Round, Heart, Rectangle</div>' : ''}
+      ${s.fixed ? '<div class="muted" style="font-size:11px;">Layer / Tier · Round, Heart, Square</div>' : ''}
       ${s.isShapeSizes ? '<div class="muted" style="font-size:11px;">Base prices per shape</div>' : ''}
     </div>
   `).join('');
@@ -277,7 +277,7 @@ async function loadCustomizationOptionsFromDb() {
     const fieldToShape = {
       size_round: 'Round',
       size_heart: 'Round',
-      size_quadrilateral: 'Rectangle'
+      size_quadrilateral: 'Square'
     };
     steps.forEach(step => {
       if (step.fixed) return;

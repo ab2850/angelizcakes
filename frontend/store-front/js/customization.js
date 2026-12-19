@@ -122,6 +122,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
 
   let currentStep = 0;
   let inSummary = false;
+  let step4OptionsSignature = "";
 
   const state = {
     occasion: "",
@@ -325,6 +326,39 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
     if (state.flavorPerTier.length > count) state.flavorPerTier.length = count;
     while (state.frostingPerTier.length < count) state.frostingPerTier.push("");
     if (state.frostingPerTier.length > count) state.frostingPerTier.length = count;
+  }
+
+  function getStep4OptionsSignature() {
+    return JSON.stringify(getPredefinedSizesFor(state.shape, state.structure)
+      .map(({ id, label, value, description, price }) => ({ id, label, value, description, price })));
+  }
+
+  function refreshPredefinedSelections() {
+    if (state.useCustomSize || state.sizeMode !== "predefined" || isOptionalShape()) return false;
+
+    const options = getPredefinedSizesFor(state.shape, state.structure);
+    let changed = false;
+    const refreshSelection = selected => {
+      if (!selected) return selected;
+      const updated = options.find(option =>
+        option.label === selected.label
+        && option.value === selected.value
+        && option.description === selected.description
+      ) || options.find(option => option.label === selected.label);
+      if (!updated) {
+        changed = true;
+        return null;
+      }
+      if (Number(selected.price) !== Number(updated.price)) changed = true;
+      return updated;
+    };
+
+    if (state.structure === "Tier") {
+      state.predefinedTiers = state.predefinedTiers.map(refreshSelection);
+    } else {
+      state.predefinedSize = refreshSelection(state.predefinedSize);
+    }
+    return changed;
   }
 
   function isCustomPriced() {
@@ -907,6 +941,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
   }
 
   function renderStep4Sizes() {
+    step4OptionsSignature = getStep4OptionsSignature();
     const panel = document.createElement("div");
     panel.className = "customization-step-panel";
     const shapeLabel = getActiveShapeLabel();
@@ -2406,9 +2441,26 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
       clearObjectUrls();
       window.__angelizGeneratedCakePreview = null;
       document.removeEventListener("storefront:view-changed", handleViewChange);
+      document.removeEventListener("storefront:catalog-updated", handleCatalogUpdate);
+    }
+  };
+  const handleCatalogUpdate = () => {
+    const selectionsChanged = refreshPredefinedSelections();
+    const optionsChanged = step4OptionsSignature !== getStep4OptionsSignature();
+
+    if (!inSummary && currentStep === 3 && optionsChanged) {
+      renderCurrentStep();
+    } else if (inSummary && selectionsChanged) {
+      const bookBtn = summary.querySelector("#cwBookBtn");
+      if (!bookBtn || bookBtn.disabled) return;
+      const paymentMethod = summary.querySelector("#cwDownpaymentMethod")?.value;
+      renderSummary();
+      const paymentMethodSelect = summary.querySelector("#cwDownpaymentMethod");
+      if (paymentMethodSelect && paymentMethod) paymentMethodSelect.value = paymentMethod;
     }
   };
   document.addEventListener("storefront:view-changed", handleViewChange);
+  document.addEventListener("storefront:catalog-updated", handleCatalogUpdate);
 
   hydrateCustomerAutofill();
   renderCurrentStep();
