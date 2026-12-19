@@ -125,6 +125,29 @@
       </div>
     </div>
 
+    <div class="report-section accent-blue">
+      <div class="section-head">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
+        Others — Delivery Shortages
+        <span class="badge blue" id="othersTotalChip">Missing: 0</span>
+      </div>
+      <div class="section-body">
+        <p class="hint">Approved quantities not received are automatically listed here and kept separate from Waste.</p>
+        <div class="table-wrap">
+          <table class="data-table" id="othersTable">
+            <thead>
+              <tr>
+                <th style="min-width:190px">Product</th>
+                <th style="min-width:86px">Quantity</th>
+                <th style="min-width:190px">Reason</th>
+              </tr>
+            </thead>
+            <tbody id="othersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div class="report-section accent-mint">
       <div class="section-head">
         <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>

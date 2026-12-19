@@ -137,6 +137,37 @@
     });
   }
 
+  function renderOthersEntries(entries, emptyMessage = 'No delivery shortages were reported for this date.') {
+    const body = document.getElementById('othersBody');
+    if (!body) return;
+    body.replaceChildren();
+
+    const validEntries = Array.isArray(entries)
+      ? entries.filter(entry => entry && typeof entry === 'object')
+      : [];
+    if (!validEntries.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 3;
+      cell.className = 'table-empty';
+      cell.textContent = emptyMessage;
+      row.appendChild(cell);
+      body.appendChild(row);
+      return;
+    }
+
+    validEntries.forEach(entry => {
+      const row = document.createElement('tr');
+      [entry.product || 'Product', round2(num(entry.quantity)), entry.reasonLabel || entry.reason || 'Missing']
+        .forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = String(value);
+          row.appendChild(cell);
+        });
+      body.appendChild(row);
+    });
+  }
+
   function recalcAll() {
     const prodRows = [...document.querySelectorAll('#movementBody tr')];
     const wasteByProduct = getWasteByProductRow();
@@ -188,6 +219,7 @@
     const elWaste = document.getElementById('sumWaste');
     const elOthers = document.getElementById('sumOthers');
     const elChip = document.getElementById('wasteTotalChip');
+    const elOthersChip = document.getElementById('othersTotalChip');
     if (elProducts) elProducts.textContent = String(trackedProducts);
     if (elDelivered) elDelivered.textContent = String(round2(totalDelivered));
     if (elSold) elSold.textContent = String(round2(totalSold));
@@ -196,6 +228,7 @@
       const totalOthers = (latestAutoSummary.others || [])
         .reduce((sum, entry) => sum + num(entry.quantity), 0);
       elOthers.textContent = String(round2(totalOthers));
+      if (elOthersChip) elOthersChip.textContent = `Missing: ${round2(totalOthers)}`;
     }
     if (elChip) elChip.textContent = `Waste: ${round2(totalWasteQty)} · Expired: ${round2(expiredQty)}`;
   }
@@ -254,6 +287,7 @@
               Could not load deliveries for ${esc(targetDate)}: ${esc(err.message || 'Connection failed')}
             </td>
           </tr>`;
+        renderOthersEntries([], `Could not load delivery shortages: ${err.message || 'Connection failed'}`);
         refreshWasteOptions();
         recalcAll();
         return;
@@ -261,6 +295,7 @@
     }
 
     latestAutoSummary = { posTransactions, posSales, deliveries, others: autoOthers };
+    renderOthersEntries(autoOthers);
     loadedDateKey = targetDate;
 
     const posTxnEl = document.getElementById('autoPosTxnCount');

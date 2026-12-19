@@ -112,6 +112,18 @@
 
   function renderKpis(){
     const units = catalog.reduce((sum, p) => sum + totalQty(p), 0);
+    const today = isoDate(0);
+    let wasteUnits = 0;
+    let expiredBatchCount = 0;
+    catalog.forEach(product => {
+      product.batches.forEach(batch => {
+        const quantity = Number(batch.qty) || 0;
+        if (quantity > 0 && batch.expiry && batch.expiry < today) {
+          wasteUnits += quantity;
+          expiredBatchCount++;
+        }
+      });
+    });
 
     const outCount = catalog.filter(p => totalQty(p) === 0).length;
     const lowCount = catalog.filter(p => {
@@ -130,6 +142,11 @@
     if (unitsLabelEl) unitsLabelEl.textContent = units === 1 ? 'unit' : 'units';
     $('#kpiUnitsFoot').textContent = 'Across ' + catalog.length + ' ' + (catalog.length === 1 ? 'product' : 'products');
 
+    $('#kpiWaste').textContent = String(wasteUnits);
+    $('#kpiWasteFoot').textContent = wasteUnits > 0
+      ? `Across ${expiredBatchCount} expired ${expiredBatchCount === 1 ? 'batch' : 'batches'}`
+      : 'No expired stock on hand';
+
     const restockTotal = outCount + lowCount;
     $('#kpiRestock').textContent = restockTotal;
     const restockLabelEl = $('#kpiRestock')?.nextElementSibling;
@@ -143,34 +160,6 @@
       ? 'Earliest: ' + (earliest <= 0 ? 'expires today' : 'expires tomorrow (1 day left)')
       : 'Nothing expiring within 1 day';
 
-    renderMissingKpi();
-  }
-
-  function renderMissingKpi() {
-    const valEl = $('#kpiMissing');
-    const footEl = $('#kpiMissingFoot');
-    if (!valEl) return;
-    let totalMissing = 0;
-    let discrepancyCount = 0;
-    (branchStockRequests || []).forEach(r => {
-      if (r.isOwnRequest === false) return;
-      if (String(r.status || '').toLowerCase() !== 'received') return;
-      const approved = Number(r.approvedQty ?? r.qty ?? 0);
-      const received = r.receivedQty != null ? Number(r.receivedQty) : approved;
-      const missing = r.missingQty != null
-        ? Number(r.missingQty)
-        : (r.wasteQty != null ? Number(r.wasteQty) : Math.max(0, approved - received));
-      if (missing > 0) {
-        totalMissing += missing;
-        discrepancyCount += 1;
-      }
-    });
-    valEl.textContent = String(totalMissing);
-    if (footEl) {
-      footEl.textContent = totalMissing > 0
-        ? `Across ${discrepancyCount} ${discrepancyCount === 1 ? 'delivery' : 'deliveries'} (approved − received)`
-        : 'No delivery shortage recorded';
-    }
   }
 
   function renderTable(){
@@ -799,7 +788,6 @@
       branchStockRequests = Array.isArray(data.items) ? data.items : [];
       syncRequestSeqFromHistory();
       renderBranchStockRequests();
-      renderMissingKpi();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#a61d24;padding:16px;">${String(err.message || 'Could not load stock requests.').replace(/[<>&]/g, '')}</td></tr>`;
     }
