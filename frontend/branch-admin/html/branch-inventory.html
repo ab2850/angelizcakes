@@ -45,13 +45,13 @@
 
     <div class="kpi-card amber">
       <div class="kpi-head">
-        <span class="kpi-label">Delivery Waste</span>
+        <span class="kpi-label">Delivery Shortage</span>
         <div class="kpi-icon">
           <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
         </div>
       </div>
-      <div class="kpi-value"><span id="kpiWaste">0</span> <span class="unit">units</span></div>
-      <div class="kpi-foot" id="kpiWasteFoot">Approved minus logged qty</div>
+      <div class="kpi-value"><span id="kpiMissing">0</span> <span class="unit">units</span></div>
+      <div class="kpi-foot" id="kpiMissingFoot">Approved minus received quantity</div>
     </div>
 
     <div class="kpi-card teal">
@@ -189,15 +189,15 @@
         <button type="button" class="btn-ghost" id="addItemBtn">Add</button>
       </div>
 
-      <div class="delivery-waste-box" id="delWasteReasonWrap" hidden>
-        <div class="delivery-waste-head">
-          <strong id="delWasteReasonTitle">Received quantity is below approved stock</strong>
-          <span id="delWasteReasonSub">Select why the missing units went to waste so it autofills your daily report.</span>
+      <div class="delivery-missing-box" id="delMissingReasonWrap" hidden>
+        <div class="delivery-missing-head">
+          <strong id="delMissingReasonTitle">Received quantity is below approved stock</strong>
+          <span id="delMissingReasonSub">Select a reason for the missing units. They will be tracked under Others in the daily report.</span>
         </div>
         <div class="field">
-          <label for="delWasteReason">Waste Reason *</label>
-          <select class="inp" id="delWasteReason">
-            <option value="">Select reason…</option>
+          <label for="delMissingReason">Reason for Missing *</label>
+          <select class="inp" id="delMissingReason">
+            <option value="">Select missing reason…</option>
             <option value="expired">Expired (past sell-by date)</option>
             <option value="spoiled">Spoiled / Damaged</option>
             <option value="broken">Dropped / Broken</option>
@@ -206,6 +206,7 @@
             <option value="overproduction">Overproduction</option>
             <option value="storage">Storage / temperature issue</option>
             <option value="theft">Theft / Loss</option>
+            <option value="missing">Missing</option>
             <option value="other">Other (specify in notes)</option>
           </select>
         </div>

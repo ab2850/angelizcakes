@@ -364,7 +364,7 @@
 
 .daily-report-page .summary-strip{
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(5,1fr);
   gap:10px;
   margin-top:16px;
 }
@@ -400,6 +400,9 @@
 .daily-report-page .summary-card.amber{border-color:var(--amber-200);background:var(--amber-50)}
 .daily-report-page .summary-card.amber .sc-label,
 .daily-report-page .summary-card.amber .sc-value{color:var(--amber-700)}
+.daily-report-page .summary-card.others{border-color:var(--blue-200);background:var(--blue-50)}
+.daily-report-page .summary-card.others .sc-label,
+.daily-report-page .summary-card.others .sc-value{color:var(--blue-700)}
 
 .daily-report-page .confirmation-box{
   background:rgba(95,191,138,.08);

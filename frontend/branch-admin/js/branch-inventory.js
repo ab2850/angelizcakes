@@ -9,7 +9,7 @@
   ));
 
   const DAY = 86400000;
-  const DELIVERY_WASTE_REASONS = [
+  const DELIVERY_MISSING_REASONS = [
     { v: 'expired',        t: 'Expired (past sell-by date)' },
     { v: 'spoiled',        t: 'Spoiled / Damaged' },
     { v: 'broken',         t: 'Dropped / Broken' },
@@ -18,6 +18,7 @@
     { v: 'overproduction', t: 'Overproduction' },
     { v: 'storage',        t: 'Storage / temperature issue' },
     { v: 'theft',          t: 'Theft / Loss' },
+    { v: 'missing',        t: 'Missing' },
     { v: 'other',          t: 'Other (specify in notes)' }
   ];
 
@@ -142,30 +143,32 @@
       ? 'Earliest: ' + (earliest <= 0 ? 'expires today' : 'expires tomorrow (1 day left)')
       : 'Nothing expiring within 1 day';
 
-    renderWasteKpi();
+    renderMissingKpi();
   }
 
-  function renderWasteKpi() {
-    const valEl = $('#kpiWaste');
-    const footEl = $('#kpiWasteFoot');
+  function renderMissingKpi() {
+    const valEl = $('#kpiMissing');
+    const footEl = $('#kpiMissingFoot');
     if (!valEl) return;
-    let totalWaste = 0;
+    let totalMissing = 0;
     let discrepancyCount = 0;
     (branchStockRequests || []).forEach(r => {
       if (r.isOwnRequest === false) return;
       if (String(r.status || '').toLowerCase() !== 'received') return;
       const approved = Number(r.approvedQty ?? r.qty ?? 0);
       const received = r.receivedQty != null ? Number(r.receivedQty) : approved;
-      const waste = r.wasteQty != null ? Number(r.wasteQty) : Math.max(0, approved - received);
-      if (waste > 0) {
-        totalWaste += waste;
+      const missing = r.missingQty != null
+        ? Number(r.missingQty)
+        : (r.wasteQty != null ? Number(r.wasteQty) : Math.max(0, approved - received));
+      if (missing > 0) {
+        totalMissing += missing;
         discrepancyCount += 1;
       }
     });
-    valEl.textContent = String(totalWaste);
+    valEl.textContent = String(totalMissing);
     if (footEl) {
-      footEl.textContent = totalWaste > 0
-        ? `Across ${discrepancyCount} ${discrepancyCount === 1 ? 'delivery' : 'deliveries'} (approved − logged)`
+      footEl.textContent = totalMissing > 0
+        ? `Across ${discrepancyCount} ${discrepancyCount === 1 ? 'delivery' : 'deliveries'} (approved − received)`
         : 'No delivery shortage recorded';
     }
   }
@@ -378,8 +381,8 @@
     $('#delDate').value = isoDate(0);
     $('#delQty').value = '';
     $('#delExpiry').value = '';
-    if ($('#delWasteReason')) $('#delWasteReason').value = '';
-    if ($('#delWasteReasonWrap')) $('#delWasteReasonWrap').hidden = true;
+    if ($('#delMissingReason')) $('#delMissingReason').value = '';
+    if ($('#delMissingReasonWrap')) $('#delMissingReasonWrap').hidden = true;
 
     fillDeliverySelect();
     syncDeliveryQtyLimit();
@@ -401,7 +404,7 @@
           '<div class="delivery-item-name">' + esc(it.name) + '</div>' +
           '<div class="delivery-item-meta">Qty ' + it.qty + (it.approvedQty ? (' of ' + it.approvedQty) : '') + ' · Expires ' + fmtDate(it.expiry) + '</div>' +
           (it.shortageQty > 0
-            ? '<div class="delivery-item-waste">' + it.shortageQty + ' waste (' + esc(it.wasteReasonLabel || it.wasteReason || 'Unspecified') + ')</div>'
+            ? '<div class="delivery-item-missing">' + it.shortageQty + ' missing (' + esc(it.missingReasonLabel || it.missingReason || 'Unspecified') + ')</div>'
             : '') +
         '</div>' +
         '<button type="button" class="btn-remove" data-remove="' + i + '">Remove</button>' +
@@ -433,10 +436,10 @@
   function syncDeliveryQtyLimit() {
     const qtyInput = $('#delQty');
     const productId = $('#delProduct')?.value;
-    const wasteWrap = $('#delWasteReasonWrap');
-    const wasteTitle = $('#delWasteReasonTitle');
-    const wasteSub = $('#delWasteReasonSub');
-    const wasteSel = $('#delWasteReason');
+    const missingWrap = $('#delMissingReasonWrap');
+    const missingTitle = $('#delMissingReasonTitle');
+    const missingSub = $('#delMissingReasonSub');
+    const missingSel = $('#delMissingReason');
     if (!qtyInput) return;
     const product = catalog.find(p => p.id === productId);
     const maxQty = getMaxApprovedStockForProduct(product);
@@ -447,7 +450,7 @@
       qtyInput.removeAttribute('max');
       qtyInput.placeholder = 'Qty';
     }
-    if (wasteWrap) {
+    if (missingWrap) {
       const rawQty = String(qtyInput.value || '').trim();
       const enteredQty = rawQty ? Number(rawQty) : 0;
       const alreadyQueued = productId
@@ -455,17 +458,17 @@
         : 0;
       const combinedQty = alreadyQueued + (Number.isFinite(enteredQty) ? enteredQty : 0);
       const hasShortage = Boolean(product && maxQty > 0 && Number.isInteger(enteredQty) && enteredQty >= 1 && combinedQty < maxQty);
-      wasteWrap.hidden = !hasShortage;
+      missingWrap.hidden = !hasShortage;
       if (hasShortage) {
         const shortage = maxQty - combinedQty;
-        if (wasteTitle) {
-          wasteTitle.textContent = `Shortage detected: ${shortage} of ${maxQty} approved unit${maxQty === 1 ? '' : 's'} not received (${shortage} waste)`;
+        if (missingTitle) {
+          missingTitle.textContent = `Shortage detected: ${shortage} of ${maxQty} approved unit${maxQty === 1 ? '' : 's'} not received (${shortage} missing)`;
         }
-        if (wasteSub) {
-          wasteSub.textContent = `Select why the ${shortage} missing unit${shortage === 1 ? '' : 's'} went to waste — this will automatically autofill in your Daily Branch Report.`;
+        if (missingSub) {
+          missingSub.textContent = `Select the reason for the ${shortage} missing unit${shortage === 1 ? '' : 's'}. This will be tracked under Others in your Daily Branch Report.`;
         }
-      } else if (wasteSel) {
-        wasteSel.value = '';
+      } else if (missingSel) {
+        missingSel.value = '';
       }
     }
   }
@@ -504,17 +507,17 @@
     }
 
     const shortageQty = Math.max(0, maxAllowed - (alreadyQueued + qty));
-    let wasteReason = '';
-    let wasteReasonLabel = '';
+    let missingReason = '';
+    let missingReasonLabel = '';
     if (shortageQty > 0) {
-      wasteReason = String($('#delWasteReason')?.value || '').trim();
-      if (!wasteReason) {
+      missingReason = String($('#delMissingReason')?.value || '').trim();
+      if (!missingReason) {
         syncDeliveryQtyLimit();
-        toast(`Received quantity is below approved max (${maxAllowed}). Please select a waste reason.`, 'warn');
-        $('#delWasteReason')?.focus();
+        toast(`Received quantity is below approved max (${maxAllowed}). Please select a reason for the missing units.`, 'warn');
+        $('#delMissingReason')?.focus();
         return;
       }
-      wasteReasonLabel = (DELIVERY_WASTE_REASONS.find(r => r.v === wasteReason) || {}).t || wasteReason;
+      missingReasonLabel = (DELIVERY_MISSING_REASONS.find(r => r.v === missingReason) || {}).t || missingReason;
     }
 
     const existing = deliveryItems.find(it => it.productId === productId && it.expiry === expiry);
@@ -522,14 +525,14 @@
       existing.qty += qty;
       existing.approvedQty = maxAllowed;
       existing.shortageQty = shortageQty;
-      existing.wasteReason = shortageQty > 0 ? wasteReason : '';
-      existing.wasteReasonLabel = shortageQty > 0 ? wasteReasonLabel : '';
+      existing.missingReason = shortageQty > 0 ? missingReason : '';
+      existing.missingReasonLabel = shortageQty > 0 ? missingReasonLabel : '';
     } else {
       deliveryItems.forEach(it => {
         if (it.productId === productId) {
           it.shortageQty = 0;
-          it.wasteReason = '';
-          it.wasteReasonLabel = '';
+          it.missingReason = '';
+          it.missingReasonLabel = '';
         }
       });
       deliveryItems.push({
@@ -539,15 +542,15 @@
         expiry,
         approvedQty: maxAllowed,
         shortageQty,
-        wasteReason,
-        wasteReasonLabel
+        missingReason,
+        missingReasonLabel
       });
     }
 
     $('#delProduct').value = '';
     $('#delQty').value = '';
     $('#delExpiry').value = '';
-    if ($('#delWasteReason')) $('#delWasteReason').value = '';
+    if ($('#delMissingReason')) $('#delMissingReason').value = '';
     syncDeliveryQtyLimit();
 
     renderDeliveryItems();
@@ -634,7 +637,7 @@
           batchCode: genBatch(),
           receivedAt: deliveryDate,
           ...(matchingReqId ? { stockRequestId: matchingReqId } : {}),
-          ...(item.wasteReason ? { wasteReason: item.wasteReason, wasteReasonLabel: item.wasteReasonLabel || item.wasteReason } : {})
+          ...(item.missingReason ? { missingReason: item.missingReason, missingReasonLabel: item.missingReasonLabel || item.missingReason } : {})
         });
         receivedProducts.push(product);
         qtyByProductId.set(String(product.dbId), (qtyByProductId.get(String(product.dbId)) || 0) + qtyInt);
@@ -796,7 +799,7 @@
       branchStockRequests = Array.isArray(data.items) ? data.items : [];
       syncRequestSeqFromHistory();
       renderBranchStockRequests();
-      renderWasteKpi();
+      renderMissingKpi();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#a61d24;padding:16px;">${String(err.message || 'Could not load stock requests.').replace(/[<>&]/g, '')}</td></tr>`;
     }
@@ -815,12 +818,14 @@
       const stLower = String(req.status || 'Pending').toLowerCase();
       const approvedMax = Number(req.approvedQty ?? req.qty ?? 0);
       const rcvQty = req.receivedQty != null ? Number(req.receivedQty) : approvedMax;
-      const wasteQty = stLower === 'received'
-        ? (req.wasteQty != null ? Number(req.wasteQty) : Math.max(0, approvedMax - rcvQty))
+      const missingQty = stLower === 'received'
+        ? (req.missingQty != null
+            ? Number(req.missingQty)
+            : (req.wasteQty != null ? Number(req.wasteQty) : Math.max(0, approvedMax - rcvQty)))
         : 0;
       const qtyDisplay = req.qty
-        ? (stLower === 'received' && wasteQty > 0
-            ? `${rcvQty} / ${approvedMax} logged · ${wasteQty} waste`
+        ? (stLower === 'received' && missingQty > 0
+            ? `${rcvQty} / ${approvedMax} received · ${missingQty} missing`
             : (['approved', 'received'].includes(stLower) && approvedMax !== Number(req.qty)
                 ? `${req.qty} req · Max ${approvedMax}`
                 : `${req.qty} units`))

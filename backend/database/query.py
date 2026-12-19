@@ -1795,6 +1795,7 @@ def receive_branch_inventory():
     supported_fields = {
         "productId", "newProduct", "batchCode", "quantity", "minStock",
         "unit", "receivedAt", "expiresAt", "unitPrice", "stockRequestId",
+        "missingReason", "missingReasonLabel",
         "wasteReason", "wasteReasonLabel",
     }
     if not isinstance(data, dict) or set(data) - supported_fields:
@@ -1895,7 +1896,7 @@ def receive_branch_inventory():
 
     raw_stock_req_id = data.get("stockRequestId")
     stock_request_id = str(raw_stock_req_id).strip()[:120] if isinstance(raw_stock_req_id, str) and raw_stock_req_id.strip() else None
-    allowed_waste_reasons = {
+    allowed_missing_reasons = {
         "expired": "Expired (past sell-by date)",
         "spoiled": "Spoiled / Damaged",
         "broken": "Dropped / Broken",
@@ -1904,12 +1905,13 @@ def receive_branch_inventory():
         "overproduction": "Overproduction",
         "storage": "Storage / temperature issue",
         "theft": "Theft / Loss",
+        "missing": "Missing",
         "other": "Other (specify in notes)",
     }
-    raw_waste_reason = str(data.get("wasteReason") or "").strip().lower()[:60]
-    waste_reason = raw_waste_reason if raw_waste_reason in allowed_waste_reasons else ""
-    raw_waste_reason_label = str(data.get("wasteReasonLabel") or "").strip()[:120]
-    waste_reason_label = allowed_waste_reasons.get(waste_reason) or raw_waste_reason_label
+    raw_missing_reason = str(data.get("missingReason") or data.get("wasteReason") or "").strip().lower()[:60]
+    missing_reason = raw_missing_reason if raw_missing_reason in allowed_missing_reasons else ""
+    raw_missing_reason_label = str(data.get("missingReasonLabel") or data.get("wasteReasonLabel") or "").strip()[:120]
+    missing_reason_label = allowed_missing_reasons.get(missing_reason) or raw_missing_reason_label
 
     identity = _current_identity()
     if identity.get("role") == "admin" and new_product_data is not None:
@@ -1998,25 +2000,25 @@ def receive_branch_inventory():
                     raise ValueError(
                         f"Logged quantity ({quantity}) exceeds the approved requested stock ({matched_approved_qty}) for {product.name}."
                     )
-                waste_qty = max(0, matched_approved_qty - quantity)
-                if waste_qty > 0 and not waste_reason:
+                missing_qty = max(0, matched_approved_qty - quantity)
+                if missing_qty > 0 and not missing_reason:
                     raise ValueError(
-                        f"Logged quantity ({quantity}) is below approved stock ({matched_approved_qty}). Please select a waste reason."
+                        f"Logged quantity ({quantity}) is below approved stock ({matched_approved_qty}). Please select a reason for the missing units."
                     )
                 now_iso = datetime.now(timezone.utc).isoformat()
                 matched_stock_req_det["status"] = "Received"
                 matched_stock_req_det["receivedQty"] = quantity
-                matched_stock_req_det["wasteQty"] = waste_qty
-                if waste_qty > 0:
-                    matched_stock_req_det["wasteReason"] = waste_reason or "spoiled"
-                    matched_stock_req_det["wasteReasonLabel"] = waste_reason_label or allowed_waste_reasons.get(waste_reason, "Spoiled / Damaged")
+                matched_stock_req_det["missingQty"] = missing_qty
+                if missing_qty > 0:
+                    matched_stock_req_det["missingReason"] = missing_reason
+                    matched_stock_req_det["missingReasonLabel"] = missing_reason_label or allowed_missing_reasons[missing_reason]
                 matched_stock_req_det["receivedAt"] = now_iso
                 matched_stock_req_det["receivedBy"] = identity.get("name") or identity.get("email") or "Branch Admin"
                 await transaction.notification.update(
                     where={"id": matched_stock_req.id},
                     data={"details": Json(matched_stock_req_det), "isRead": True},
                 )
-                reason_suffix = f" — {matched_stock_req_det.get('wasteReasonLabel')}" if waste_qty > 0 and matched_stock_req_det.get("wasteReasonLabel") else ""
+                reason_suffix = f" — {matched_stock_req_det.get('missingReasonLabel')}" if missing_qty > 0 and matched_stock_req_det.get("missingReasonLabel") else ""
                 await _create_admin_notification(
                     transaction,
                     branch_id=None,
@@ -2025,7 +2027,7 @@ def receive_branch_inventory():
                     title=f"Stock Received — {branch.name}",
                     message=(
                         f"{branch.name} received {quantity} of {matched_approved_qty} approved units of {product.name}"
-                        + (f" ({waste_qty} delivery shortage/waste{reason_suffix})." if waste_qty > 0 else ".")
+                        + (f" ({missing_qty} missing{reason_suffix})." if missing_qty > 0 else ".")
                     ),
                 )
 
@@ -4192,6 +4194,7 @@ def branch_daily_report_summary():
     active_inventory_list = []
     auto_products_list = []
     auto_waste_list = []
+    auto_others_list = []
     report_date_iso = report_date.isoformat()
     date_start_utc = datetime(report_date.year, report_date.month, report_date.day, tzinfo=timezone.utc)
     date_end_utc = date_start_utc + timedelta(days=1)
@@ -4312,8 +4315,8 @@ def branch_daily_report_summary():
                     expiring_soon_notes.append(f"{pname} ({lot_qty} pcs expiring {exp_str})")
         auto_waste_list.extend(expired_by_key.values())
 
-        shortage_by_key: dict[str, int] = {}
-        shortage_notes: list[str] = []
+        missing_by_key: dict[str, int] = {}
+        missing_notes: list[str] = []
         for rn in stock_reqs:
             det = rn.details if isinstance(rn.details, dict) else {}
             src_id = det.get("sourceBranchId")
@@ -4328,22 +4331,27 @@ def branch_daily_report_summary():
             rcv_date_ph = _to_manila_date_str(det.get("receivedAt"))
             if rcv_date_ph and rcv_date_ph != report_date_iso:
                 continue
-            w_qty = int(det.get("wasteQty") or 0)
-            if w_qty > 0:
-                w_pname = str(det.get("productName") or "Product").strip()
-                w_reason = str(det.get("wasteReason") or "spoiled").strip().lower() or "spoiled"
-                w_reason_label = str(det.get("wasteReasonLabel") or w_reason).strip()
-                w_key = w_pname.lower()
-                shortage_by_key[w_key] = shortage_by_key.get(w_key, 0) + w_qty
-                auto_waste_list.append({
+            raw_missing_qty = det.get("missingQty")
+            missing_qty = int(raw_missing_qty if raw_missing_qty is not None else (det.get("wasteQty") or 0))
+            if missing_qty > 0:
+                missing_product = str(det.get("productName") or "Product").strip()
+                missing_reason = str(
+                    det.get("missingReason") or det.get("wasteReason") or "missing"
+                ).strip().lower() or "missing"
+                missing_reason_label = str(
+                    det.get("missingReasonLabel") or det.get("wasteReasonLabel") or "Missing"
+                ).strip()
+                missing_key = missing_product.lower()
+                missing_by_key[missing_key] = missing_by_key.get(missing_key, 0) + missing_qty
+                auto_others_list.append({
                     "productId": det.get("productId"),
-                    "product": w_pname,
-                    "quantity": w_qty,
-                    "reason": w_reason,
-                    "reasonLabel": w_reason_label,
+                    "product": missing_product,
+                    "quantity": missing_qty,
+                    "reason": missing_reason,
+                    "reasonLabel": missing_reason_label,
                     "source": "delivery_shortage",
                 })
-                shortage_notes.append(f"{w_pname}: {w_qty} unit(s) ({w_reason_label})")
+                missing_notes.append(f"{missing_product}: {missing_qty} unit(s) missing ({missing_reason_label})")
 
         low_stock_notes: list[str] = []
         for bi in branch_invs:
@@ -4355,8 +4363,8 @@ def branch_daily_report_summary():
                 low_stock_notes.append(f"{bi.product.name} ({cur_q} pcs left)")
 
         auto_notes_lines: list[str] = []
-        if shortage_notes:
-            auto_notes_lines.append("Delivery shortage/waste: " + "; ".join(shortage_notes) + ".")
+        if missing_notes:
+            auto_notes_lines.append("Delivery shortages tracked under Others: " + "; ".join(missing_notes) + ".")
         if expired_by_key:
             exp_txt = "; ".join(f"{v['product']} ({v['quantity']} pcs)" for v in expired_by_key.values())
             auto_notes_lines.append("Expired stock logged: " + exp_txt + ".")
@@ -4367,20 +4375,19 @@ def branch_daily_report_summary():
         auto_notes_text = "\n".join(auto_notes_lines)
 
         all_keys = list(dict.fromkeys(
-            list(delivered_by_key.keys()) + list(pos_sold_by_key.keys()) + list(current_stock_by_key.keys()) + list(shortage_by_key.keys())
+            list(delivered_by_key.keys()) + list(pos_sold_by_key.keys()) + list(current_stock_by_key.keys()) + list(missing_by_key.keys())
         ))
         for k in all_keys:
             d_rec = delivered_by_key.get(k)
             s_rec = pos_sold_by_key.get(k)
             c_rec = current_stock_by_key.get(k)
-            shortage_q = int(shortage_by_key.get(k) or 0)
             pname = (d_rec or s_rec or c_rec or {}).get("productName") or next(
-                (w["product"] for w in auto_waste_list if w["product"].strip().lower() == k),
+                (entry["product"] for entry in auto_others_list if entry["product"].strip().lower() == k),
                 "Product",
             )
             unit = (d_rec or c_rec or s_rec or {}).get("unit") or "pcs"
             received_q = int((d_rec or {}).get("delivered") or 0)
-            delivered_q = received_q + shortage_q
+            delivered_q = received_q
             sold_q = int((s_rec or {}).get("sold") or 0)
             cur_stock_q = int((c_rec or {}).get("currentStock") or 0)
             if delivered_q == 0 and sold_q == 0 and cur_stock_q == 0:
@@ -4414,6 +4421,7 @@ def branch_daily_report_summary():
         "activeInventory": active_inventory_list,
         "autoProducts": auto_products_list,
         "autoWaste": auto_waste_list,
+        "autoOthers": auto_others_list,
         "autoNotes": auto_notes_text,
     }
     return jsonify({
@@ -4424,6 +4432,7 @@ def branch_daily_report_summary():
         "activeInventory": active_inventory_list,
         "autoProducts": auto_products_list,
         "autoWaste": auto_waste_list,
+        "autoOthers": auto_others_list,
         "autoNotes": auto_notes_text,
     })
 
@@ -4459,6 +4468,7 @@ def create_branch_daily_report():
     raw_deliveries = report_data.get("deliveryLog") if isinstance(report_data.get("deliveryLog"), list) else []
     raw_products = report_data.get("products") if isinstance(report_data.get("products"), list) else []
     raw_waste = report_data.get("waste") if isinstance(report_data.get("waste"), list) else []
+    raw_others = report_data.get("others") if isinstance(report_data.get("others"), list) else []
     raw_totals = report_data.get("totals") if isinstance(report_data.get("totals"), dict) else {}
     raw_branch_name = str(report_data.get("branchName") or "").strip()[:160]
     raw_branch_manager = str(report_data.get("branchManager") or "").strip()[:160]
@@ -4529,6 +4539,32 @@ def create_branch_daily_report():
             })
 
         sanitized_waste: list[dict[str, Any]] = []
+        sanitized_others: list[dict[str, Any]] = []
+        migrated_shortages_by_product: dict[str, float] = {}
+        for entry in raw_others[:200]:
+            if not isinstance(entry, dict):
+                continue
+            other_product = str(entry.get("product") or "").strip()[:160]
+            raw_other_pid = entry.get("productId")
+            try:
+                other_product_id = int(raw_other_pid) if raw_other_pid not in (None, "") and not isinstance(raw_other_pid, bool) else None
+            except (TypeError, ValueError):
+                other_product_id = None
+            other_qty = _safe_amount(entry.get("quantity"))
+            if not other_product or other_qty <= 0:
+                continue
+            other_reason = str(entry.get("reason") or "missing").strip()[:60] or "missing"
+            other_label = str(entry.get("reasonLabel") or "Missing").strip()[:120] or "Missing"
+            other_source = str(entry.get("source") or "").strip().lower()[:40]
+            sanitized_others.append({
+                **({"productId": other_product_id} if other_product_id and other_product_id > 0 else {}),
+                "product": other_product,
+                "quantity": other_qty,
+                "reason": other_reason,
+                "reasonLabel": other_label,
+                **({"source": other_source} if other_source else {}),
+            })
+
         for entry in raw_waste[:200]:
             if not isinstance(entry, dict):
                 continue
@@ -4544,6 +4580,20 @@ def create_branch_daily_report():
             if not w_product or w_qty <= 0:
                 continue
             w_source = str(entry.get("source") or "").strip().lower()[:40]
+            if w_source == "delivery_shortage" or w_reason.lower() == "missing":
+                sanitized_others.append({
+                    **({"productId": w_product_id} if w_product_id and w_product_id > 0 else {}),
+                    "product": w_product,
+                    "quantity": w_qty,
+                    "reason": w_reason or "missing",
+                    "reasonLabel": w_label or "Missing",
+                    "source": "delivery_shortage",
+                })
+                product_key = w_product.lower()
+                migrated_shortages_by_product[product_key] = (
+                    migrated_shortages_by_product.get(product_key, 0) + w_qty
+                )
+                continue
             sanitized_waste.append({
                 **({"productId": w_product_id} if w_product_id and w_product_id > 0 else {}),
                 "product": w_product,
@@ -4554,19 +4604,32 @@ def create_branch_daily_report():
                 **({"source": w_source} if w_source else {}),
             })
 
+        for product in sanitized_products:
+            missing_qty = migrated_shortages_by_product.get(product["name"].lower(), 0)
+            if missing_qty <= 0:
+                continue
+            product["delivered"] = round(max(0, product["delivered"] - missing_qty), 2)
+            product["waste"] = round(max(0, product["waste"] - missing_qty), 2)
+            product["closingOnHand"] = round(
+                product["onHandOpening"] + product["delivered"] - product["sold"] - product["waste"],
+                2,
+            )
+
         total_onhand_val = round(sum(p["onHandOpening"] for p in sanitized_products), 2)
         total_delivered_val = round(sum(p["delivered"] for p in sanitized_products), 2)
         total_sold_val = round(sum(p["sold"] for p in sanitized_products), 2)
         total_waste_val = round(sum(w["quantity"] for w in sanitized_waste), 2) or round(sum(p["waste"] for p in sanitized_products), 2)
         total_expired_val = round(sum(w["quantity"] for w in sanitized_waste if w["isExpired"]), 2)
+        total_others_val = round(sum(entry["quantity"] for entry in sanitized_others), 2)
         total_closing_val = round(sum(p["closingOnHand"] for p in sanitized_products), 2)
         sanitized_totals = {
             "productsTracked": len(sanitized_products),
             "totalOnHand": _safe_amount(raw_totals.get("totalOnHand")) if "totalOnHand" in raw_totals else total_onhand_val,
-            "totalDelivered": _safe_amount(raw_totals.get("totalDelivered")) if "totalDelivered" in raw_totals else total_delivered_val,
+            "totalDelivered": total_delivered_val,
             "totalSold": _safe_amount(raw_totals.get("totalSold")) if "totalSold" in raw_totals else total_sold_val,
-            "totalWaste": _safe_amount(raw_totals.get("totalWaste")) if "totalWaste" in raw_totals else total_waste_val,
-            "totalExpired": _safe_amount(raw_totals.get("totalExpired")) if "totalExpired" in raw_totals else total_expired_val,
+            "totalWaste": total_waste_val,
+            "totalExpired": total_expired_val,
+            "totalOthers": total_others_val,
             "totalClosing": _safe_amount(raw_totals.get("totalClosing"), signed=True) if "totalClosing" in raw_totals else total_closing_val,
         }
     except (ValueError, InvalidOperation, TypeError) as err:
@@ -4588,6 +4651,7 @@ def create_branch_daily_report():
         "reportDate": report_date.isoformat(),
         "products": sanitized_products,
         "waste": sanitized_waste,
+        "others": sanitized_others,
         "totals": sanitized_totals,
         "confirmed": bool(report_data.get("confirmed", True)),
         "submittedAt": str(report_data.get("submittedAt") or datetime.now(timezone.utc).isoformat()),
@@ -4685,42 +4749,6 @@ def create_branch_daily_report():
                     order=[{"expiresAt": "asc"}, {"receivedAt": "asc"}, {"id": "asc"}],
                 )
                 report_date_iso = report_date.isoformat()
-                manila_tz = timezone(timedelta(hours=8))
-                already_excluded_by_key: dict[str, int] = {}
-                day_stock_reqs = await transaction.notification.find_many(
-                    where={"id": {"startswith": "stock-req-"}},
-                    order={"createdAt": "desc"},
-                    take=100,
-                )
-                for rn in day_stock_reqs:
-                    det = rn.details if isinstance(rn.details, dict) else {}
-                    src_id = det.get("sourceBranchId")
-                    try:
-                        src_int = int(src_id) if src_id not in (None, "") else rn.branchId
-                    except (TypeError, ValueError):
-                        src_int = rn.branchId
-                    if src_int != branch_id:
-                        continue
-                    if str(det.get("status") or "").strip().lower() != "received":
-                        continue
-                    raw_rcv = str(det.get("receivedAt") or "").strip()
-                    rcv_ph_date = ""
-                    if raw_rcv:
-                        try:
-                            dt_obj = datetime.fromisoformat(raw_rcv.replace("Z", "+00:00"))
-                            if dt_obj.tzinfo is None:
-                                dt_obj = dt_obj.replace(tzinfo=timezone.utc)
-                            rcv_ph_date = dt_obj.astimezone(manila_tz).date().isoformat()
-                        except ValueError:
-                            rcv_ph_date = raw_rcv[:10]
-                    if rcv_ph_date and rcv_ph_date != report_date_iso:
-                        continue
-                    sh_qty = int(det.get("wasteQty") or 0)
-                    if sh_qty > 0:
-                        sh_key = str(det.get("productName") or "").strip().lower()
-                        if sh_key:
-                            already_excluded_by_key[sh_key] = already_excluded_by_key.get(sh_key, 0) + sh_qty
-
                 deduction_summary: list[dict[str, Any]] = []
 
                 for w_entry in sanitized_waste:
@@ -4730,17 +4758,7 @@ def create_branch_daily_report():
                     w_pid = w_entry.get("productId")
                     w_name_lc = str(w_entry.get("product") or "").strip().lower()
                     is_expired_waste = bool(w_entry.get("isExpired"))
-
-                    # Delivery shortages were never added to BranchInventory/InventoryLot on receipt;
-                    # skip re-deducting only those already-excluded shortage units so stock stays exact.
-                    already_excl = already_excluded_by_key.get(w_name_lc, 0) if w_name_lc else 0
-                    skip_qty = 0
-                    if already_excl > 0 and (w_entry.get("source") == "delivery_shortage" or not is_expired_waste):
-                        skip_qty = min(reported_qty, already_excl)
-                        already_excluded_by_key[w_name_lc] = already_excl - skip_qty
-                    deduct_qty = reported_qty - skip_qty
-                    if deduct_qty <= 0:
-                        continue
+                    deduct_qty = reported_qty
 
                     matched_inv = inv_by_pid.get(w_pid) if w_pid else None
                     if matched_inv is None and w_name_lc:
@@ -11081,7 +11099,10 @@ def list_stock_requests():
                 "qty": d.get("qty") or 0,
                 "approvedQty": d.get("approvedQty") if d.get("approvedQty") is not None else (d.get("qty") or 0),
                 "receivedQty": d.get("receivedQty"),
-                "wasteQty": d.get("wasteQty") or 0,
+                "missingQty": d.get("missingQty") if d.get("missingQty") is not None else (d.get("wasteQty") or 0),
+                "missingReason": d.get("missingReason") or d.get("wasteReason") or "",
+                "missingReasonLabel": d.get("missingReasonLabel") or d.get("wasteReasonLabel") or "",
+                "wasteQty": d.get("missingQty") if d.get("missingQty") is not None else (d.get("wasteQty") or 0),
                 "preferredDate": d.get("preferredDate") or "",
                 "reason": d.get("reason") or "",
                 "ownerNote": d.get("ownerNote") or "",
@@ -11173,7 +11194,10 @@ def decide_stock_request(req_id: str):
                     approved_base_int = int(details.get("approvedQty") if details.get("approvedQty") is not None else (details.get("qty") or 0))
                     logged_rcv_int = received_qty_val if received_qty_val is not None else approved_base_int
                     details["receivedQty"] = logged_rcv_int
-                    details["wasteQty"] = max(0, approved_base_int - logged_rcv_int)
+                    details["missingQty"] = max(0, approved_base_int - logged_rcv_int)
+                    if details["missingQty"] > 0:
+                        details["missingReason"] = "missing"
+                        details["missingReasonLabel"] = "Missing"
                 if owner_note:
                     details["ownerNote"] = owner_note
             else:
@@ -11182,7 +11206,10 @@ def decide_stock_request(req_id: str):
                 approved_base_int = int(details.get("approvedQty") if details.get("approvedQty") is not None else (details.get("qty") or 0))
                 logged_rcv_int = received_qty_val if received_qty_val is not None else approved_base_int
                 details["receivedQty"] = logged_rcv_int
-                details["wasteQty"] = max(0, approved_base_int - logged_rcv_int)
+                details["missingQty"] = max(0, approved_base_int - logged_rcv_int)
+                if details["missingQty"] > 0:
+                    details["missingReason"] = "missing"
+                    details["missingReasonLabel"] = "Missing"
 
             updated = await tx.notification.update(
                 where={"id": req_id},

@@ -1015,8 +1015,43 @@ async function loadBranchReportsFromDb() {
         posTransactions: rawSales.posTransactions ?? 0,
         posSales: rawSales.posSales ?? 0
       };
-      const products = Array.isArray(rd.products) ? rd.products : [];
-      const waste = Array.isArray(rd.waste) ? rd.waste : [];
+      const rawProducts = Array.isArray(rd.products) ? rd.products : [];
+      const rawWaste = Array.isArray(rd.waste) ? rd.waste : [];
+      const legacyMissingWaste = rawWaste.filter(w =>
+        String(w.source || '').toLowerCase() === 'delivery_shortage'
+        || String(w.reason || '').toLowerCase() === 'missing'
+      );
+      const waste = rawWaste.filter(w => !legacyMissingWaste.includes(w));
+      const legacyMissingByProduct = new Map();
+      legacyMissingWaste.forEach(w => {
+        const key = String(w.product || '').trim().toLowerCase();
+        if (key) legacyMissingByProduct.set(key, (legacyMissingByProduct.get(key) || 0) + (Number(w.quantity) || 0));
+      });
+      const storedOthers = Array.isArray(rd.others) ? rd.others : [];
+      const others = [
+        ...storedOthers,
+        ...legacyMissingWaste.map(w => ({
+          ...w,
+          reason: w.reason || 'missing',
+          reasonLabel: w.reasonLabel || 'Missing',
+          source: 'delivery_shortage'
+        }))
+      ];
+      const hasLegacyMissing = legacyMissingWaste.length > 0;
+      const products = rawProducts.map(p => {
+        const missingQty = legacyMissingByProduct.get(String(p.name || '').trim().toLowerCase()) || 0;
+        if (missingQty <= 0) return p;
+        const onHandOpening = Number(p.onHandOpening) || 0;
+        const delivered = Math.max(0, (Number(p.delivered) || 0) - missingQty);
+        const sold = Number(p.sold) || 0;
+        const productWaste = Math.max(0, (Number(p.waste) || 0) - missingQty);
+        return {
+          ...p,
+          delivered,
+          waste: productWaste,
+          closingOnHand: onHandOpening + delivered - sold - productWaste
+        };
+      });
       const rawTotals = rd.totals && typeof rd.totals === 'object' ? rd.totals : {};
       const computedOnHand = products.reduce((sum, p) => sum + (Number(p.onHandOpening) || 0), 0);
       const computedDelivered = products.reduce((sum, p) => sum + (Number(p.delivered) || 0), 0);
@@ -1025,15 +1060,17 @@ async function loadBranchReportsFromDb() {
         || products.reduce((sum, p) => sum + (Number(p.waste) || 0), 0);
       const computedExpired = waste.filter(w => w.isExpired || String(w.reason || '').toLowerCase() === 'expired')
         .reduce((sum, w) => sum + (Number(w.quantity) || 0), 0);
+      const computedOthers = others.reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
       const computedClosing = products.reduce((sum, p) => sum + (Number(p.closingOnHand) || 0), 0);
       const mergedTotals = {
         productsTracked: Number(rawTotals.productsTracked ?? products.length) || 0,
         totalOnHand: Number(rawTotals.totalOnHand ?? computedOnHand) || 0,
-        totalDelivered: Number(rawTotals.totalDelivered ?? computedDelivered) || 0,
+        totalDelivered: Number(hasLegacyMissing ? computedDelivered : (rawTotals.totalDelivered ?? computedDelivered)) || 0,
         totalSold: Number(rawTotals.totalSold ?? computedSold) || 0,
-        totalWaste: Number(rawTotals.totalWaste ?? computedWaste) || 0,
-        totalExpired: Number(rawTotals.totalExpired ?? computedExpired) || 0,
-        totalClosing: Number(rawTotals.totalClosing ?? computedClosing) || 0
+        totalWaste: Number(hasLegacyMissing ? computedWaste : (rawTotals.totalWaste ?? computedWaste)) || 0,
+        totalExpired: Number(hasLegacyMissing ? computedExpired : (rawTotals.totalExpired ?? computedExpired)) || 0,
+        totalOthers: Number(rawTotals.totalOthers ?? computedOthers) || 0,
+        totalClosing: Number(hasLegacyMissing ? computedClosing : (rawTotals.totalClosing ?? computedClosing)) || 0
       };
       const dateIso = item.reportDate ? String(item.reportDate).slice(0, 10) : (rd.reportDate || '');
       const dateDigits = dateIso.replace(/-/g, '');
@@ -1051,6 +1088,7 @@ async function loadBranchReportsFromDb() {
         status: rd.status || 'Submitted',
         products,
         waste,
+        others,
         totals: mergedTotals,
         successfulOrders: mergedOrders,
         sales: mergedSales,
@@ -1067,7 +1105,7 @@ async function loadBranchReportsFromDb() {
     renderBranchReports();
   } catch (err) {
     if (tbody) {
-      tbody.innerHTML = `<tr><td colspan="9" role="alert" style="color:#a61d24;">Error loading daily branch reports: ${String(err.message || 'Connection failed').replace(/[<>&]/g, '')}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" role="alert" style="color:#a61d24;">Error loading daily branch reports: ${String(err.message || 'Connection failed').replace(/[<>&]/g, '')}</td></tr>`;
     }
   }
 }
@@ -1090,6 +1128,9 @@ async function loadStockRequestsFromDb() {
       productName: n.productName || n.title || 'Product',
       qty: Number(n.qty || 0),
       approvedQty: n.approvedQty != null ? Number(n.approvedQty) : Number(n.qty || 0),
+      receivedQty: n.receivedQty != null ? Number(n.receivedQty) : null,
+      missingQty: Number(n.missingQty || 0),
+      missingReasonLabel: n.missingReasonLabel || n.missingReason || '',
       neededBy: n.preferredDate || '—',
       reason: n.ownerNote ? `${n.reason || 'Restock'} (Owner: ${n.ownerNote})` : (n.reason || n.message || ''),
       status: n.status || 'Pending',
@@ -1209,9 +1250,11 @@ function renderStockRequests() {
       req.targetBranchName,
       req.productName,
       req.qty
-        ? (req.approvedQty && req.approvedQty !== req.qty && ['approved', 'received'].includes(String(req.status || '').toLowerCase())
-            ? `${req.qty} units (Max ${req.approvedQty})`
-            : `${req.qty} units`)
+        ? (String(req.status || '').toLowerCase() === 'received'
+            ? `${req.receivedQty == null ? Math.max(0, req.approvedQty - req.missingQty) : req.receivedQty} / ${req.approvedQty} received${req.missingQty > 0 ? ` · ${req.missingQty} missing${req.missingReasonLabel ? ` (${req.missingReasonLabel})` : ''}` : ''}`
+            : (req.approvedQty && req.approvedQty !== req.qty && String(req.status || '').toLowerCase() === 'approved'
+                ? `${req.qty} units (Max ${req.approvedQty})`
+                : `${req.qty} units`))
         : '—',
       req.neededBy,
       req.reason
@@ -1392,7 +1435,7 @@ function renderBranchReports() {
   if (!reports.length) {
     const row = document.createElement('tr');
     const cell = reportCell(selectedBranch ? `No daily reports submitted for ${selectedBranch}.` : 'No branch reports have been submitted yet.');
-    cell.colSpan = 9;
+    cell.colSpan = 10;
     cell.className = 'muted';
     row.appendChild(cell);
     tbody.appendChild(row);
@@ -1419,6 +1462,7 @@ function renderBranchReports() {
     const deliveredVal = isInventory ? Number(t.totalDelivered || 0) : legacyDelivered;
     const soldVal = isInventory ? Number(t.totalSold || 0) : legacySold;
     const wasteVal = isInventory ? Number(t.totalWaste || 0) : 0;
+    const othersVal = isInventory ? Number(t.totalOthers || 0) : 0;
     const expiredVal = isInventory ? Number(t.totalExpired || 0) : 0;
 
     row.innerHTML = `
@@ -1429,6 +1473,7 @@ function renderBranchReports() {
       <td><span class="sbr-num mint">${sbrFmt(deliveredVal)}</span></td>
       <td><span class="sbr-num pink">${sbrFmt(soldVal)}</span></td>
       <td><span class="sbr-num ${wasteVal === 0 ? 'zero' : 'amber'}">${sbrFmt(wasteVal)}${expiredVal ? ' · ' + sbrFmt(expiredVal) + ' exp' : ''}</span></td>
+      <td><span class="sbr-num ${othersVal === 0 ? 'zero' : 'blue'}">${sbrFmt(othersVal)}</span></td>
       <td>${sbrStatusChip(report.status)}</td>
       <td>
         <button type="button" class="sbr-btn-view" data-view-report="${sbrEsc(report.id)}">
@@ -1580,6 +1625,49 @@ function buildSbrWasteTable(report) {
   return wrap;
 }
 
+function buildSbrOthersTable(report) {
+  const others = Array.isArray(report.others) ? report.others : [];
+  const wrap = document.createElement('div');
+  wrap.className = 'sbr-detail-wrap';
+
+  if (!others.length) {
+    wrap.innerHTML = '<div class="sbr-empty"><strong>No delivery shortages were reported under Others</strong> for this report.</div>';
+    return wrap;
+  }
+
+  const unitByName = {};
+  (report.products || []).forEach(p => { unitByName[p.name] = p.unit; });
+
+  const table = document.createElement('table');
+  table.className = 'sbr-data-table';
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th style="min-width:170px">Product</th>
+        <th>Quantity</th>
+        <th>Reason</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  `;
+
+  const tbody = table.querySelector('tbody');
+  others.forEach(entry => {
+    const unit = unitByName[entry.product] || '';
+    const qty = sbrFmt(entry.quantity) + (unit ? ' ' + sbrEsc(unit) : '');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="sbr-cell product">${sbrEsc(entry.product)}</span></td>
+      <td><span class="sbr-cell num blue">${qty}</span></td>
+      <td><span class="sbr-cell">${sbrEsc(entry.reasonLabel || entry.reason || 'Missing')}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  wrap.appendChild(table);
+  return wrap;
+}
+
 function buildSbrReasonChips(report) {
   const waste = Array.isArray(report.waste) ? report.waste : [];
   if (!waste.length) return null;
@@ -1662,6 +1750,7 @@ function openReportView(reportId) {
       <div class="sbr-stat-card mint"><span class="sc-label">Delivered</span><span class="sc-value">${sbrFmt(t.totalDelivered)}</span></div>
       <div class="sbr-stat-card pink"><span class="sc-label">Sold</span><span class="sc-value">${sbrFmt(t.totalSold)}</span></div>
       <div class="sbr-stat-card amber"><span class="sc-label">Waste</span><span class="sc-value">${sbrFmt(t.totalWaste)}</span></div>
+      <div class="sbr-stat-card"><span class="sc-label">Others</span><span class="sc-value">${sbrFmt(t.totalOthers)}</span></div>
       <div class="sbr-stat-card amber"><span class="sc-label">Expired</span><span class="sc-value">${sbrFmt(t.totalExpired)}</span></div>
       <div class="sbr-stat-card mint"><span class="sc-label">Closing</span><span class="sc-value">${sbrFmt(t.totalClosing)}</span></div>
     `;
@@ -1695,6 +1784,19 @@ function openReportView(reportId) {
     const chips = buildSbrReasonChips(report);
     if (chips) wasteBody.appendChild(chips);
     content.appendChild(wasteSection);
+
+    const othersSection = document.createElement('div');
+    othersSection.className = 'sbr-section accent-blue';
+    othersSection.innerHTML = `
+      <div class="sbr-section-head">
+        <svg class="sbr-ico" viewBox="0 0 24 24"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
+        Others — Delivery Shortages
+        <span class="sbr-badge blue">Missing: ${sbrFmt(t.totalOthers)}</span>
+      </div>
+      <div class="sbr-section-body"></div>
+    `;
+    othersSection.querySelector('.sbr-section-body').appendChild(buildSbrOthersTable(report));
+    content.appendChild(othersSection);
   } else {
     const operations = appendReportBlock(content, 'Successful Orders');
     const orders = report.successfulOrders || {};
@@ -1750,7 +1852,7 @@ function openReportView(reportId) {
         <div>
           <div class="sbr-verify-title">Confirmed &amp; physically counted</div>
           <p class="sbr-verify-text">
-            I confirm that the on-hand stock, delivered items, sold items, and waste/expired entries above
+            I confirm that the on-hand stock, received items, sold items, waste/expired entries, and delivery shortages under Others above
             have been physically counted and verified for this branch.
           </p>
           <div class="sbr-verify-meta">${sbrEsc(report.branchManager || 'Branch Manager')} <span>· Admin · Branch Manager</span></div>

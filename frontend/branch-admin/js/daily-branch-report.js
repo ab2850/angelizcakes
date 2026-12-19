@@ -16,7 +16,7 @@
   let productSeq = 0;
   let wasteSeq = 0;
   let loadedDateKey = '';
-  let latestAutoSummary = { posTransactions: 0, posSales: 0, deliveries: [] };
+  let latestAutoSummary = { posTransactions: 0, posSales: 0, deliveries: [], others: [] };
 
   const branchName = () => window.branchAdminApi?.state?.branchName || 'Assigned Branch';
   const managerName = () =>
@@ -186,11 +186,17 @@
     const elDelivered = document.getElementById('sumDelivered');
     const elSold = document.getElementById('sumSold');
     const elWaste = document.getElementById('sumWaste');
+    const elOthers = document.getElementById('sumOthers');
     const elChip = document.getElementById('wasteTotalChip');
     if (elProducts) elProducts.textContent = String(trackedProducts);
     if (elDelivered) elDelivered.textContent = String(round2(totalDelivered));
     if (elSold) elSold.textContent = String(round2(totalSold));
     if (elWaste) elWaste.textContent = String(round2(totalWasteQty));
+    if (elOthers) {
+      const totalOthers = (latestAutoSummary.others || [])
+        .reduce((sum, entry) => sum + num(entry.quantity), 0);
+      elOthers.textContent = String(round2(totalOthers));
+    }
     if (elChip) elChip.textContent = `Waste: ${round2(totalWasteQty)} · Expired: ${round2(expiredQty)}`;
   }
 
@@ -215,6 +221,7 @@
     let activeInventory = [];
     let autoProducts = [];
     let autoWaste = [];
+    let autoOthers = [];
     let autoNotes = '';
     let posTransactions = 0;
     let posSales = 0;
@@ -236,6 +243,9 @@
         autoWaste = Array.isArray(rawSummary?.autoWaste)
           ? rawSummary.autoWaste
           : (Array.isArray(summary.autoWaste) ? summary.autoWaste : []);
+        autoOthers = Array.isArray(rawSummary?.autoOthers)
+          ? rawSummary.autoOthers
+          : (Array.isArray(summary.autoOthers) ? summary.autoOthers : []);
         autoNotes = String(rawSummary?.autoNotes ?? summary.autoNotes ?? '').trim();
       } catch (err) {
         body.innerHTML = `
@@ -250,7 +260,7 @@
       }
     }
 
-    latestAutoSummary = { posTransactions, posSales, deliveries };
+    latestAutoSummary = { posTransactions, posSales, deliveries, others: autoOthers };
     loadedDateKey = targetDate;
 
     const posTxnEl = document.getElementById('autoPosTxnCount');
@@ -503,6 +513,7 @@
       totalSold: round2(products.reduce((s, p) => s + p.sold, 0)),
       totalWaste: round2(wasteEntries.reduce((s, w) => s + w.quantity, 0)),
       totalExpired: round2(wasteEntries.filter(w => w.isExpired).reduce((s, w) => s + w.quantity, 0)),
+      totalOthers: round2((latestAutoSummary.others || []).reduce((s, entry) => s + num(entry.quantity), 0)),
       totalClosing: round2(products.reduce((s, p) => s + p.closingOnHand, 0))
     };
 
@@ -513,6 +524,7 @@
       reportDate: closingDate,
       products,
       waste: wasteEntries,
+      others: latestAutoSummary.others || [],
       totals,
       confirmed: true,
       sales: {
@@ -550,6 +562,7 @@
           <span class="mini-stat mint">${totals.totalDelivered} delivered</span>
           <span class="mini-stat">${totals.totalSold} sold</span>
           <span class="mini-stat amber">${totals.totalWaste} wasted</span>
+          <span class="mini-stat">${totals.totalOthers} others</span>
         `;
       }
       if (successOverlay) successOverlay.classList.add('show');

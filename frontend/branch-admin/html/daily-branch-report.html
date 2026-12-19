@@ -7,7 +7,7 @@
       Daily Branch Inventory Report
     </h1>
     <p class="report-sub">
-      A quick summary of today's stock on hand, deliveries received, items sold, and waste.
+      A quick summary of today's stock on hand, deliveries received, items sold, waste, and delivery shortages.
     </p>
   </div>
 
@@ -85,6 +85,10 @@
             <span class="sc-label">Total Waste</span>
             <span class="sc-value" id="sumWaste">0</span>
           </div>
+          <div class="summary-card others">
+            <span class="sc-label">Total Others</span>
+            <span class="sc-value" id="sumOthers">0</span>
+          </div>
         </div>
       </div>
     </div>
@@ -97,7 +101,7 @@
       </div>
       <div class="section-body">
         <p class="hint">
-          Log each wasted or expired item with its quantity and reason.
+          Log items that were actually wasted or expired. Approved items not received are tracked separately under Others.
         </p>
 
         <div class="table-wrap amber">
@@ -139,7 +143,7 @@
     <label class="confirmation-box" for="confirmCheck">
       <input type="checkbox" id="confirmCheck" required>
       <span class="confirmation-text">
-        I confirm that the on-hand stock, delivered items, sold items, and waste/expired entries above
+        I confirm that the on-hand stock, received items, sold items, waste/expired entries, and delivery shortages above
         have been physically counted and verified for this branch.
       </span>
     </label>
