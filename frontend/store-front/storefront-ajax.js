@@ -47,11 +47,11 @@
   function openCustomerAuthPage(mode = "login", options = {}) {
     const basePage = mode === "register" ? "html/register.html" : "html/login.html";
     const params = new URLSearchParams();
-    if (options?.nextHash && /^#[A-Za-z0-9_-]+$/.test(String(options.nextHash))) {
+    if (options?.nextHash && /^#(?:[A-Za-z0-9_-]+|(?:checkout|package)\/[A-Za-z0-9._~-]+)$/.test(String(options.nextHash))) {
       params.set("next", String(options.nextHash));
     } else if (!options?.stayOnView) {
       params.set("next", "profile");
-    } else if (window.location.hash && /^#[A-Za-z0-9_-]+$/.test(window.location.hash)) {
+    } else if (window.location.hash && /^#(?:[A-Za-z0-9_-]+|(?:checkout|package)\/[A-Za-z0-9._~-]+)$/.test(window.location.hash)) {
       params.set("next", window.location.hash);
     }
     if (options?.statusMessage) {
@@ -1442,7 +1442,7 @@
     document.addEventListener(view.event, async event => {
       if (viewRequest) return;
       const token = ++navToken;
-      if ((name === "profile" || name === "customization-wizard") && activeView !== name) {
+      if ((name === "profile" || name === "customization-wizard" || name === "checkout" || name === "service-package") && activeView !== name) {
         viewRequest = Promise.resolve();
         const authUser = await fetchCustomerSession();
         if (token !== navToken) return;
@@ -1451,9 +1451,19 @@
           viewRequest = null;
           openCustomerAuthPage("login", {
             ...(name === "customization-wizard" ? { nextHash: "#custom-cake" } : {}),
+            ...(name === "checkout" && event.detail?.product?.id
+              ? { nextHash: `#checkout/${encodeURIComponent(String(event.detail.product.id))}` }
+              : {}),
+            ...(name === "service-package" && event.detail?.packageOffering?.id
+              ? { nextHash: `#package/${encodeURIComponent(String(event.detail.packageOffering.id))}` }
+              : {}),
             statusMessage: name === "customization-wizard"
               ? "Please sign in to create a custom cake."
-              : (lastSessionError || "")
+              : name === "checkout"
+                ? (lastSessionError || "Please sign in to book this product.")
+                : name === "service-package"
+                  ? (lastSessionError || "Please sign in to book this package.")
+                : (lastSessionError || "")
           });
           return;
         }

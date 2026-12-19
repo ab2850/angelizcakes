@@ -75,7 +75,7 @@
     const params = new URLSearchParams(window.location.search);
     const next = String(params.get("next") || "").trim();
     if (next === "profile") return "../index.html#profile";
-    if (next.startsWith("#") && /^#[A-Za-z0-9_-]+$/.test(next)) {
+    if (next.startsWith("#") && /^#(?:[A-Za-z0-9_-]+|(?:checkout|package)\/[A-Za-z0-9._~-]+)$/.test(next)) {
       return `../index.html${next}`;
     }
     return "../index.html";
@@ -85,7 +85,7 @@
     const params = new URLSearchParams(window.location.search);
     const next = String(params.get("next") || "").trim();
     if (next === "profile") return "/store-front/#profile";
-    if (next.startsWith("#") && /^#[A-Za-z0-9_-]+$/.test(next)) {
+    if (next.startsWith("#") && /^#(?:[A-Za-z0-9_-]+|(?:checkout|package)\/[A-Za-z0-9._~-]+)$/.test(next)) {
       return `/store-front/${next}`;
     }
     return "";
