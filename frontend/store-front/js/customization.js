@@ -203,7 +203,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
       theme: state.theme,
       themeCustom: state.themeCustom.trim(),
       structure: state.structure,
-      shape: getActiveShapeLabel(),
+      shape: getActiveShapeValue(),
       size: getSizeSummaryText(),
       shapeNote: state.optionalShapeDims.note.trim(),
       flavor: getFlavorSummaryText(),
@@ -306,11 +306,15 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
   }
 
   function formatShapeDisplay(shapeName) {
-    return String(shapeName || "").toLowerCase() === "square" ? "Rectangle" : String(shapeName || "");
+    return String(shapeName || "");
   }
 
   function getActiveShapeLabel() {
     return state.shapeCustom.trim() || formatShapeDisplay(state.shape) || "";
+  }
+
+  function getActiveShapeValue() {
+    return state.shapeCustom.trim() || (state.shape === "Square" ? "Rectangle" : state.shape) || "";
   }
 
   function getActiveTierCount() {
@@ -578,7 +582,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
     }
     if (stepIdx === 2) {
       if (!state.structure) return "Please select Cake Structure (Layer or Tier).";
-      if (!state.shape && !state.shapeCustom.trim()) return "Please choose a cake shape (Round, Heart, Rectangle) or enter a custom shape.";
+      if (!state.shape && !state.shapeCustom.trim()) return "Please choose a cake shape (Round, Heart, Square) or enter a custom shape.";
       return "";
     }
     if (stepIdx === 3) {
@@ -2033,7 +2037,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
       occasion: state.occasionCustom.trim() || state.occasion || "",
       theme: state.themeCustom.trim() || state.theme || "",
       structure: state.structure || "",
-      shape: getActiveShapeLabel() || "",
+      shape: getActiveShapeValue() || "",
       size: getSizeSummaryText() || "",
       flavor: getFlavorSummaryText() || "",
       frosting: getFrostingSummaryText() || "",
@@ -2155,7 +2159,11 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
     renderStepper();
 
     const pricing = computePricing();
-    const selections = buildPayloadSelections();
+    const selections = buildPayloadSelections().map(selection =>
+      selection.key === "shape"
+        ? { ...selection, value: getActiveShapeValue() }
+        : selection
+    );
     const d = state.details;
     const basePriceDisplay = (!pricing.customPriced && pricing.basePrice > 0)
       ? formatMoney(pricing.basePrice)
@@ -2333,7 +2341,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
         const payload = {
           type: "custom-cake",
           structureType: state.structure,
-          cakeShape: getActiveShapeLabel(),
+          cakeShape: getActiveShapeValue(),
           tierCount: getActiveTierCount(),
           sizeSummary: getSizeSummaryText(),
           selections,
