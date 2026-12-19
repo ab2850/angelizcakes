@@ -2123,6 +2123,27 @@ def receivable_branch_products():
                 "branchInventories": True,
             },
         )
+        product_ids = [product.id for product in products]
+        inventory_lots = await client.inventorylot.find_many(
+            where={
+                "branchId": branch_id,
+                "productId": {"in": product_ids},
+            },
+        ) if product_ids else []
+        today_iso = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+        available_lots_by_product: dict[int, int] = {}
+        tracked_products: set[int] = set()
+        for lot in inventory_lots:
+            if lot.productId is None:
+                continue
+            tracked_products.add(lot.productId)
+            expiry_iso = str(lot.expiresAt or "")[:10]
+            if not expiry_iso or expiry_iso >= today_iso:
+                available_lots_by_product[lot.productId] = (
+                    available_lots_by_product.get(lot.productId, 0)
+                    + max(0, int(lot.quantity or 0))
+                )
+
         product_images = await _load_product_images(
             client,
             [product.id for product in products],
@@ -2154,6 +2175,11 @@ def receivable_branch_products():
                     "price": str(product.basePrice),
                     "lowStockThreshold": 5,
                 }]
+            pos_available_quantity = (
+                available_lots_by_product.get(product.id, 0)
+                if product.id in tracked_products
+                else branch_invs[0]["quantity"]
+            )
             p_imgs = images_by_product_id.get(product.id, [])
             img_urls = [f"/api/v1/product-images/{img['id']}/image" for img in p_imgs]
             if product.imageUrl and product.imageUrl not in img_urls:
@@ -2174,6 +2200,7 @@ def receivable_branch_products():
                 "imageUrls": img_urls,
                 "branchInventories": branch_invs,
                 "quantity": branch_invs[0]["quantity"],
+                "posAvailableQuantity": pos_available_quantity,
                 "imageCount": len(p_imgs) + int(
                     bool(product.imageUrl)
                     and not any(

@@ -537,7 +537,7 @@ function initializePosTerminal() {
           ? item.branchInventories[0]
           : null;
         const unitPrice = Number(branchInv?.price ?? item.price ?? item.basePrice ?? 0);
-        const stockQty = Number(branchInv?.quantity ?? item.quantity ?? item.stock ?? 0);
+        const stockQty = Number(item.posAvailableQuantity ?? branchInv?.quantity ?? item.quantity ?? item.stock ?? 0);
         products.push({
           id: sku,
           dbId: Number(item.id),
