@@ -254,7 +254,7 @@ function renderProfileOrders(panel, orders, actions = {}) {
       ["Gift message", purchase.giftMessage],
       ["Additional information", purchase.additionalInformation],
       ...(String(purchase.notes || "").trim() && String(purchase.notes || "").trim().toLowerCase() !== String(purchase.additionalInformation || "").trim().toLowerCase()
-        ? [["Baker notes", purchase.notes]]
+        ? [["Special notes", purchase.notes]]
         : [])
     ];
     const resolvedProductName = String(order.product?.name || linkedProduct?.name || "").trim();
@@ -371,7 +371,7 @@ function renderProfileOrders(panel, orders, actions = {}) {
         rows.push(`<div class="profile-breakdown-row is-balance-accent"><span class="profile-breakdown-label">50% Downpayment Required${isVenuePkg ? "" : "<small>Excludes delivery fee</small>"}</span><strong class="profile-breakdown-val">${escapeProfileText(fmtPhp(depositRequired))}</strong></div>`);
       }
       if (isPartialPaid && !isOrderConfirmed && !isCancelled && !isCompleted) {
-        rows.push(`<div class="profile-partial-wait">Awaiting bakery confirmation before remaining balance unlocks.</div>`);
+        rows.push(`<div class="profile-partial-wait">Awaiting order confirmation before remaining balance unlocks.</div>`);
       }
       if (rows.length) {
         breakdownStrip.innerHTML = rows.join("");
@@ -1058,7 +1058,7 @@ window.initializeProfileFragment = async function initializeProfileFragment(root
     paymongoVerifyPromise = window.storefrontApi.verifyPaymongoReturn(paymongoEntityType, paymongoEntityId)
       .then(res => {
         if (res?.paymentStatus === "partial_paid" || res?.paymentStage === "deposit") {
-          showPaymongoOrderBanner("50% downpayment confirmed! Status: Partial Paid. Your remaining balance will unlock once the bakery confirms your order.", "warn");
+          showPaymongoOrderBanner("50% downpayment confirmed! Status: Partial Paid. Your remaining balance will unlock once your order is confirmed.", "warn");
         } else if (res?.paid) {
           showPaymongoOrderBanner("Thank you! Your full payment has been confirmed.", "success");
         } else {
@@ -1217,7 +1217,7 @@ window.initializeProfileFragment = async function initializeProfileFragment(root
               .join("; ")
             : "";
           value.textContent = choice.letBakerDecideSizes
-            ? `${choice.value} · Baker decides sizes`
+            ? `${choice.value} · Sizes to be recommended`
             : [choice.value, tierSizes].filter(Boolean).join(" · ");
           row.append(label, value);
           selectionList.append(row);

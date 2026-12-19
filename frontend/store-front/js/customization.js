@@ -1827,7 +1827,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
       grid.append(refWrap);
     }
 
-    addInputField("Extra notes for our bakers (optional)", "notes", "textarea", {
+    addInputField("Extra notes (optional)", "notes", "textarea", {
       placeholder: "Allergy concerns, texture preferences, special requests…",
       maxLength: 1000,
       rows: 2,
@@ -2171,7 +2171,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
             return `<div><dt>Downpayment Due Now</dt><dd><strong>₱0.00</strong> <span style="color:#7a5c66;font-size:0.82em;">(No fixed estimation yet)</span></dd></div>`;
           })()}
           ${d.isForSomeoneElse ? `<div><dt>Recipient</dt><dd>${esc([d.recipientName, d.recipientContact, d.recipientAddress].filter(Boolean).join(" · "))}</dd></div>` : ""}
-          ${d.notes ? `<div><dt>Baker Notes</dt><dd>${esc(d.notes)}</dd></div>` : ""}
+          ${d.notes ? `<div><dt>Special Notes</dt><dd>${esc(d.notes)}</dd></div>` : ""}
         </dl>
 
         ${(() => {
@@ -2197,7 +2197,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
           return "";
         })()}
 
-        <p style="margin:12px 0 4px;font-size:0.84rem;color:#7a4e5e;font-weight:600;">Disclaimer: Custom cake prices are estimates and not fixed. Final pricing may vary based on design complexity, add-ons, and delivery fee, subject to bakery confirmation. Priced estimates require an online 50% downpayment (excluding delivery fee); orders without a price estimation require no upfront downpayment.</p>
+        <p style="margin:12px 0 4px;font-size:0.84rem;color:#7a4e5e;font-weight:600;">Disclaimer: Custom cake prices are estimates and not fixed. Final pricing may vary based on design complexity, add-ons, and delivery fee, subject to confirmation. Priced estimates require an online 50% downpayment (excluding delivery fee); orders without a price estimation require no upfront downpayment.</p>
         <p class="customization-wizard-detail-status" id="cwSummaryStatus" role="alert"></p>
 
         <div class="customization-wizard-actions" style="margin-top:16px;">
@@ -2366,10 +2366,10 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
       : `Delivery — ${d.deliveryAddress || "Address provided"}`;
     const scheduleText = [d.dateNeeded, d.timeNeeded].filter(Boolean).join(" at ") || "As requested";
     const estimateText = placement?.orderTotal
-      ? `${placement.orderTotal} (subject to bakery confirmation)`
+      ? `${placement.orderTotal} (subject to confirmation)`
       : (pricing && pricing.total > 0
-        ? `${formatMoney(pricing.total)} (subject to bakery confirmation)`
-        : "To be quoted by the bakery");
+        ? `${formatMoney(pricing.total)} (subject to confirmation)`
+        : "To be quoted");
     const paymentWarningHtml = paymentWarning
       ? `<div role="alert" style="margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:13px;font-weight:600;line-height:1.5;">Your request has been saved, but online payment could not be completed right now: ${esc(paymentWarning)} You may retry your 50% downpayment anytime under <strong>Profile → Active Orders</strong>.</div>`
       : "";
@@ -2382,7 +2382,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
         ${paymentWarningHtml}
         <dl class="customization-wizard-summary-dl" style="margin-top:16px;">
           <div><dt>Reference Number</dt><dd><strong>${esc(orderNumber)}</strong></dd></div>
-          <div><dt>Order Status</dt><dd>Pending Bakery Review &amp; Price Confirmation</dd></div>
+          <div><dt>Order Status</dt><dd>Pending Review &amp; Price Confirmation</dd></div>
           <div><dt>Requested Schedule</dt><dd>${esc(scheduleText)}</dd></div>
           <div><dt>Fulfillment</dt><dd>${esc(fulfillmentText)}</dd></div>
           <div><dt>Tax</dt><dd>₱0.00</dd></div>

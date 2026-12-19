@@ -365,7 +365,7 @@ function renderHomepage() {
           <img src="${escapeHTML(imageAsset(branch.image))}" alt="${escapeHTML(branch.name || "Angeliz Cakes")}" loading="lazy" decoding="async">
         </div>
         <div class="branch-content">
-          <h3>${escapeHTML(branch.name || "Angeliz Cakes Bakery")}</h3>
+          <h3>${escapeHTML(branch.name || "Angeliz Cakes")}</h3>
           <p>${escapeHTML(descParts.join(" · "))}</p>
         </div>
         ${mapHref ? `<button class="btn btn-pink-hero full-width view-map-btn" type="button" data-branch-map-idx="${idx}">View Map</button>` : ""}

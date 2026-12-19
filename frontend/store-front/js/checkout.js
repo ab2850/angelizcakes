@@ -154,8 +154,8 @@ window.initializeCheckoutFragment = function initializeCheckoutFragment(root, pr
   }
   if (disclaimerEl) {
     disclaimerEl.textContent = !hasPrice || product.bookingOnly
-      ? "Disclaimer: This price is not fixed and is subject to bakery review and confirmation (including any applicable delivery fee)."
-      : "Disclaimer: Delivery fee is calculated by distance and may vary for special/custom requests pending bakery confirmation.";
+      ? "Disclaimer: This price is not fixed and is subject to review and confirmation (including any applicable delivery fee)."
+      : "Disclaimer: Delivery fee is calculated by distance and may vary for special/custom requests pending confirmation.";
   }
 
   const mainBranchInfo = window.angelizGetMainBranchInfo?.() || {};

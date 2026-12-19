@@ -1433,7 +1433,7 @@
             inputEl.setCustomValidity("");
             setFeedback(
               "loading",
-              res.message || "We couldn’t pinpoint that exact house/lot number on the map. Pick a nearby barangay/street suggestion above for an instant ₱29/km quote, or continue and our bakery will confirm your delivery fee."
+              res.message || "We couldn’t pinpoint that exact house/lot number on the map. Pick a nearby barangay/street suggestion above for an instant ₱29/km quote, or continue and we will confirm your delivery fee."
             );
             onQuote(res);
           } else {
@@ -1447,7 +1447,7 @@
         } catch (_err) {
           if (myToken !== quoteToken) return null;
           inputEl.setCustomValidity("");
-          setFeedback("loading", "Unable to reach the map service right now. You may still continue and our bakery will confirm your delivery fee.");
+          setFeedback("loading", "Unable to reach the map service right now. You may still continue and we will confirm your delivery fee.");
           onQuote(null);
           return null;
         } finally {

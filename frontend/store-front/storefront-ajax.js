@@ -33,7 +33,7 @@
       if (!res.ok) {
         if (res.status === 403) {
           const errData = await res.json().catch(() => ({}));
-          lastSessionError = errData.error || "Your account has been suspended. Please contact the bakery.";
+          lastSessionError = errData.error || "Your account has been suspended. Please contact us.";
         }
         return null;
       }

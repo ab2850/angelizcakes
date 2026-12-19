@@ -566,7 +566,7 @@
           { label: "Add-ons", value: addOnsText || "None" },
           { label: "Dedication", value: customItem.dedication || "None" },
           ...(stepNotesText ? [{ label: "Additional Step Notes", value: stepNotesText }] : []),
-          ...(customItem.notes ? [{ label: "Baker Notes", value: customItem.notes }] : [])
+          ...(customItem.notes ? [{ label: "Special Notes", value: customItem.notes }] : [])
         ]));
 
         const refImgs = Array.isArray(customItem.referenceImages) ? customItem.referenceImages : [];

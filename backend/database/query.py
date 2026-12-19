@@ -1071,7 +1071,7 @@ def _authenticated(roles: set[str] | None = None):
                     cust = _db(_check_active)
                     if cust is None or not cust.isActive or cust.isBlocked:
                         session.clear()
-                        return _json_error("Your account has been suspended. Please contact the bakery.", 403)
+                        return _json_error("Your account has been suspended. Please contact us.", 403)
                 except Exception:
                     logger.exception("Could not verify customer account status")
                     return _json_error("Service temporarily unavailable", 503)
@@ -3193,7 +3193,7 @@ def current_user():
             cust = _db(_check_active)
             if cust is None or not cust.isActive or cust.isBlocked:
                 session.clear()
-                return _json_error("Your account has been suspended. Please contact the bakery.", 403)
+                return _json_error("Your account has been suspended. Please contact us.", 403)
         except Exception:
             logger.exception("Could not verify customer account status")
             return _json_error("Service temporarily unavailable", 503)
@@ -7139,7 +7139,7 @@ def _send_quote_confirmation_email(
     subject = f"Angeliz Cakes — Your {kind_label} ({ref_number}) Quote is Confirmed!"
     body = (
         f"Hi {greeting_name},\n\n"
-        f"Great news! Your {kind_label.lower()} with Angeliz Cakes has been reviewed and confirmed by our bakery.\n\n"
+        f"Great news! Your {kind_label.lower()} with Angeliz Cakes has been reviewed and confirmed by our team.\n\n"
         f"Booking Reference: {ref_number}\n"
         f"Item / Package: {item_label}\n"
         f"Confirmed Final Total: {amt_text}"

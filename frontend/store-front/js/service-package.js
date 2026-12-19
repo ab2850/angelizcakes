@@ -187,7 +187,7 @@ window.initializeServicePackageFragment = function initializeServicePackageFragm
   const isFoodBundle = pkgCatNorm === "bundle" || pkgCatNorm === "bundles" || pkgCatNorm.includes("bundle") || pkgCatLabelNorm.includes("food bundle");
   if (!isFoodBundle) {
     if (priceDisclaimerEl) {
-      priceDisclaimerEl.textContent = "Disclaimer: Package prices are starting estimates and not fixed. Final pricing may vary based on guest count (pax), selected items, and add-ons, subject to bakery confirmation.";
+      priceDisclaimerEl.textContent = "Disclaimer: Package prices are starting estimates and not fixed. Final pricing may vary based on guest count (pax), selected items, and add-ons, subject to confirmation.";
     }
     if (estimatedNoteEl) {
       estimatedNoteEl.textContent = "Note: All prices shown are estimated and subject to final confirmation. Priced packages require an online 50% downpayment; packages without a price estimation require no upfront downpayment.";
@@ -503,7 +503,7 @@ window.initializeServicePackageFragment = function initializeServicePackageFragm
         packageId: packageOffering.id,
         pax: packageOffering.pax || "",
         bookingOnly,
-        packagePrice: bookingOnly ? "Booking · Price confirmed by bakery" : packageOffering.price || "To be confirmed",
+        packagePrice: bookingOnly ? "Booking · Price to be confirmed" : packageOffering.price || "To be confirmed",
         selectedInclusions: draftInclusions.map(item => ({
           name: item.name,
           quantity: item.quantityEditable ? formatInclusionQuantity(item) : item.quantity
@@ -625,8 +625,8 @@ window.initializeServicePackageFragment = function initializeServicePackageFragm
               : 0;
             const pkgReceiptFinal = pkgEstimatedBase > 0 ? Math.round((pkgEstimatedBase + pkgReceiptFee) * 100) / 100 : 0;
             receiptPrice.textContent = pkgReceiptFinal > 0
-              ? `${fmtPkg(pkgReceiptFinal)} (estimated · confirmed by bakery before final balance)`
-              : (packageOffering.price ? `${packageOffering.price} (confirmed by bakery before payment)` : "Price to be confirmed · Unpaid");
+              ? `${fmtPkg(pkgReceiptFinal)} (estimated · confirmed before final balance)`
+              : (packageOffering.price ? `${packageOffering.price} (confirmed before payment)` : "Price to be confirmed · Unpaid");
             showPanel("receipt");
             receiptTitle.focus({ preventScroll: true });
             receiptTitle.scrollIntoView({ behavior: "instant", block: "center" });

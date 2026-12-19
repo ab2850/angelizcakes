@@ -416,15 +416,15 @@ def _resolve_payment_stage_and_amount(
         if info["deposit_required"] <= 0:
             raise ValueError("This order has no price estimation yet and does not require a 50% downpayment")
         if already_partial:
-            raise ValueError("The 50% downpayment has already been paid. Wait for bakery confirmation to pay the remaining balance.")
+            raise ValueError("The 50% downpayment has already been paid. Wait for order confirmation to pay the remaining balance.")
         amt = info["deposit_required"]
         return "deposit", amt, int((amt * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
     if not confirmed:
         raise ValueError(
-            "A quote must be confirmed by the bakery before paying the remaining balance"
+            "A quote must be confirmed before paying the remaining balance"
             if already_partial
-            else "This order must be confirmed by the bakery before payment"
+            else "This order must be confirmed before payment"
         )
     amt = info["remaining"] if already_partial else info["total_amount"]
     if not amt.is_finite() or amt <= 0:
