@@ -4596,12 +4596,7 @@ def create_branch_daily_report():
             p_delivered = _safe_amount(item.get("delivered"))
             p_sold = _safe_amount(item.get("sold"))
             p_waste = _safe_amount(item.get("waste"))
-            p_closing = _safe_amount(
-                item.get("closingOnHand")
-                if "closingOnHand" in item
-                else (p_onhand + p_delivered - p_sold - p_waste),
-                signed=True,
-            )
+            p_closing = p_onhand
             sanitized_products.append({
                 "name": p_name,
                 "unit": p_unit,
@@ -4684,10 +4679,7 @@ def create_branch_daily_report():
                 continue
             product["delivered"] = round(max(0, product["delivered"] - missing_qty), 2)
             product["waste"] = round(max(0, product["waste"] - missing_qty), 2)
-            product["closingOnHand"] = round(
-                product["onHandOpening"] + product["delivered"] - product["sold"] - product["waste"],
-                2,
-            )
+            product["closingOnHand"] = product["onHandOpening"]
 
         total_onhand_val = round(sum(p["onHandOpening"] for p in sanitized_products), 2)
         total_delivered_val = round(sum(p["delivered"] for p in sanitized_products), 2)
@@ -4704,7 +4696,7 @@ def create_branch_daily_report():
             "totalWaste": total_waste_val,
             "totalExpired": total_expired_val,
             "totalOthers": total_others_val,
-            "totalClosing": _safe_amount(raw_totals.get("totalClosing"), signed=True) if "totalClosing" in raw_totals else total_closing_val,
+            "totalClosing": total_closing_val,
         }
     except (ValueError, InvalidOperation, TypeError) as err:
         return _json_error(str(err), 400)

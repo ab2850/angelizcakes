@@ -197,8 +197,7 @@
       const onhand = num(tr.querySelector('.p-onhand')?.value);
       const delivered = num(tr.querySelector('.p-delivered')?.value);
       const sold = num(tr.querySelector('.p-sold')?.value);
-      const waste = wasteByProduct[tr.dataset.id] || 0;
-      const closing = round2(onhand + delivered - sold - waste);
+      const closing = onhand;
 
       const closingInput = tr.querySelector('.p-closing');
       if (closingInput) {
@@ -468,7 +467,7 @@
       }
       seenNames.add(name.toLowerCase());
 
-      const closing = round2(onhand + delivered - sold - waste);
+      const closing = onhand;
       products.push({
         name,
         unit: tr.querySelector('.p-unit')?.value || 'pcs',

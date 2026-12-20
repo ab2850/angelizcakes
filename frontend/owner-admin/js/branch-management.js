@@ -1043,13 +1043,12 @@ async function loadBranchReportsFromDb() {
         if (missingQty <= 0) return p;
         const onHandOpening = Number(p.onHandOpening) || 0;
         const delivered = Math.max(0, (Number(p.delivered) || 0) - missingQty);
-        const sold = Number(p.sold) || 0;
         const productWaste = Math.max(0, (Number(p.waste) || 0) - missingQty);
         return {
           ...p,
           delivered,
           waste: productWaste,
-          closingOnHand: onHandOpening + delivered - sold - productWaste
+          closingOnHand: onHandOpening
         };
       });
       const rawTotals = rd.totals && typeof rd.totals === 'object' ? rd.totals : {};
