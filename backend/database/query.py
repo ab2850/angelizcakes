@@ -4227,14 +4227,71 @@ def branch_daily_report_summary():
     date_end_utc = date_start_utc + timedelta(days=1)
     try:
         async def load_day_deliveries_and_inventory(client: Prisma):
-            day_lots = await client.inventorylot.find_many(
-                where={
-                    **({"branchId": branch_id} if branch_id is not None else {}),
-                    "receivedAt": {"gte": date_start_utc, "lt": date_end_utc},
-                },
-                include={"product": True},
-                order={"receivedAt": "desc"},
+            last_report = await client.branchdailyreport.find_first(
+                where={"branchId": branch_id},
+                order={"submittedAt": "desc"},
             )
+            delivery_audit_where = {
+                "action": "inventory_delivery_received",
+                "branchId": branch_id,
+            }
+            if last_report is not None:
+                delivery_audit_where["createdAt"] = {"gt": last_report.submittedAt}
+            delivery_audits = await client.auditlog.find_many(
+                where=delivery_audit_where,
+                order={"createdAt": "asc"},
+            )
+            logged_deliveries = []
+            product_ids = set()
+            lot_ids = set()
+            for audit in delivery_audits:
+                try:
+                    details = json.loads(audit.details or "{}")
+                    if not isinstance(details, dict):
+                        continue
+                    quantity = int(details.get("quantity") or 0)
+                    product_id = int(audit.entityId)
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    continue
+                if quantity <= 0 or product_id <= 0:
+                    continue
+                lot_id = str(details.get("lotId") or "").strip()
+                logged_deliveries.append((product_id, lot_id, quantity))
+                product_ids.add(product_id)
+                if lot_id:
+                    lot_ids.add(lot_id)
+
+            products_by_id = {}
+            if product_ids:
+                products = await client.product.find_many(
+                    where={"id": {"in": list(product_ids)}},
+                )
+                products_by_id = {product.id: product for product in products}
+            lots_by_id = {}
+            if lot_ids:
+                delivery_lots = await client.inventorylot.find_many(
+                    where={"id": {"in": list(lot_ids)}},
+                    include={"product": True},
+                )
+                lots_by_id = {lot.id: lot for lot in delivery_lots}
+
+            delivery_entries = []
+            for product_id, lot_id, quantity in logged_deliveries:
+                lot = lots_by_id.get(lot_id)
+                product = products_by_id.get(product_id)
+                delivery_entries.append({
+                    "id": lot_id,
+                    "productName": (
+                        (lot.product.name if lot and lot.product else None)
+                        or (product.name if product else None)
+                        or (lot.itemName if lot else None)
+                        or f"Product #{product_id}"
+                    ),
+                    "unit": ((lot.unit if lot else None) or "pcs").strip() or "pcs",
+                    "quantity": quantity,
+                    "batchCode": lot.batchCode if lot else "",
+                })
+
             stock_lots = await client.inventorylot.find_many(
                 where={
                     **({"branchId": branch_id} if branch_id is not None else {}),
@@ -4252,18 +4309,8 @@ def branch_daily_report_summary():
                 order={"createdAt": "desc"},
                 take=100,
             )
-            return day_lots, stock_lots, branch_invs, stock_reqs
-        lots, stock_lots, branch_invs, stock_reqs = _db(load_day_deliveries_and_inventory)
-        deliveries_list = [
-            {
-                "id": lot.id,
-                "productName": (lot.product.name if lot.product else None) or lot.itemName or f"Product #{lot.productId}",
-                "unit": (lot.unit or "pcs").strip() or "pcs",
-                "quantity": int(lot.quantity or 0),
-                "batchCode": lot.batchCode or "",
-            }
-            for lot in lots
-        ]
+            return delivery_entries, stock_lots, branch_invs, stock_reqs
+        deliveries_list, stock_lots, branch_invs, stock_reqs = _db(load_day_deliveries_and_inventory)
         active_inventory_list = [
             {
                 "id": lot.id,
@@ -4419,7 +4466,7 @@ def branch_daily_report_summary():
             cur_stock_q = int((c_rec or {}).get("currentStock") or 0)
             if delivered_q == 0 and sold_q == 0 and cur_stock_q == 0:
                 continue
-            opening_q = max(0, cur_stock_q + sold_q - received_q)
+            opening_q = cur_stock_q
             auto_products_list.append({
                 "productId": (c_rec or {}).get("productId"),
                 "productName": pname,
