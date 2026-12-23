@@ -4292,14 +4292,14 @@ def branch_daily_report_summary():
                     "batchCode": lot.batchCode if lot else "",
                 })
 
-            stock_lots = await client.inventorylot.find_many(
+            all_branch_lots = await client.inventorylot.find_many(
                 where={
                     **({"branchId": branch_id} if branch_id is not None else {}),
-                    "quantity": {"gt": 0},
                 },
                 include={"product": True},
                 order={"receivedAt": "desc"},
             )
+            stock_lots = [lot for lot in all_branch_lots if int(lot.quantity or 0) > 0]
             branch_invs = await client.branchinventory.find_many(
                 where={"branchId": branch_id},
                 include={"product": True},
@@ -4309,8 +4309,8 @@ def branch_daily_report_summary():
                 order={"createdAt": "desc"},
                 take=100,
             )
-            return delivery_entries, stock_lots, branch_invs, stock_reqs
-        deliveries_list, stock_lots, branch_invs, stock_reqs = _db(load_day_deliveries_and_inventory)
+            return delivery_entries, stock_lots, all_branch_lots, branch_invs, stock_reqs
+        deliveries_list, stock_lots, all_branch_lots, branch_invs, stock_reqs = _db(load_day_deliveries_and_inventory)
         active_inventory_list = [
             {
                 "id": lot.id,
@@ -4327,6 +4327,25 @@ def branch_daily_report_summary():
             cur["delivered"] += int(d_item["quantity"] or 0)
             delivered_by_key[k] = cur
 
+        tracked_lot_keys: set[str] = set()
+        available_lots_by_key: dict[str, int] = {}
+        lot_meta_by_key: dict[str, dict[str, Any]] = {}
+        for lot in all_branch_lots:
+            pname = str((lot.product.name if lot.product else None) or lot.itemName or (f"Product #{lot.productId}" if lot.productId else "")).strip()
+            if not pname:
+                continue
+            k = pname.lower()
+            tracked_lot_keys.add(k)
+            if k not in lot_meta_by_key:
+                lot_meta_by_key[k] = {
+                    "productId": lot.productId,
+                    "productName": pname,
+                    "unit": (lot.unit or "pcs").strip() or "pcs",
+                }
+            exp_str = str(lot.expiresAt or "")[:10]
+            if not exp_str or exp_str >= report_date_iso:
+                available_lots_by_key[k] = available_lots_by_key.get(k, 0) + max(0, int(lot.quantity or 0))
+
         current_stock_by_key: dict[str, dict[str, Any]] = {}
         for bi in branch_invs:
             if bi.product is None or not bi.product.showPOS or bi.product.allowCustomization or not bi.product.isActive:
@@ -4335,22 +4354,26 @@ def branch_daily_report_summary():
             if not pname:
                 continue
             k = pname.lower()
+            unit_val = (lot_meta_by_key.get(k) or {}).get("unit") or "pcs"
+            synced_stock = (
+                available_lots_by_key.get(k, 0)
+                if k in tracked_lot_keys
+                else max(0, int(bi.quantity or 0))
+            )
             current_stock_by_key[k] = {
                 "productId": bi.productId,
                 "productName": pname,
-                "unit": "pcs",
-                "currentStock": max(0, int(bi.quantity or 0)),
+                "unit": unit_val,
+                "currentStock": synced_stock,
             }
-        for a_item in active_inventory_list:
-            k = a_item["productName"].strip().lower()
+        for k, meta in lot_meta_by_key.items():
             if k not in current_stock_by_key:
                 current_stock_by_key[k] = {
-                    "productName": a_item["productName"],
-                    "unit": a_item["unit"],
-                    "currentStock": 0,
+                    "productId": meta.get("productId"),
+                    "productName": meta["productName"],
+                    "unit": meta["unit"],
+                    "currentStock": available_lots_by_key.get(k, 0),
                 }
-            if k not in {str(bi.product.name or "").strip().lower() for bi in branch_invs if bi.product}:
-                current_stock_by_key[k]["currentStock"] += int(a_item["quantity"] or 0)
 
         def _to_manila_date_str(raw_ts: Any) -> str:
             s = str(raw_ts or "").strip()
@@ -4431,7 +4454,8 @@ def branch_daily_report_summary():
         for bi in branch_invs:
             if bi.product is None or not bi.product.showPOS or bi.product.allowCustomization or not bi.product.isActive:
                 continue
-            cur_q = max(0, int(bi.quantity or 0))
+            pname_lc = str(bi.product.name or "").strip().lower()
+            cur_q = (current_stock_by_key.get(pname_lc) or {}).get("currentStock", max(0, int(bi.quantity or 0)))
             thresh = max(1, int(bi.lowStockThreshold or 5))
             if cur_q <= thresh:
                 low_stock_notes.append(f"{bi.product.name} ({cur_q} pcs left)")
