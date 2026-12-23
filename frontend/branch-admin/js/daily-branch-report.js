@@ -232,7 +232,7 @@
       elOthers.textContent = String(round2(totalOthers));
       if (elOthersChip) elOthersChip.textContent = `Missing: ${round2(totalOthers)}`;
     }
-    if (elChip) elChip.textContent = `Waste: ${round2(totalWasteQty)} · Expired: ${round2(expiredQty)}`;
+    if (elChip) elChip.textContent = `Waste: ${round2(totalWasteQty)}`;
   }
 
   function syncSessionFields() {

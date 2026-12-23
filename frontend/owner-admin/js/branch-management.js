@@ -1775,7 +1775,7 @@ function openReportView(reportId) {
       <div class="sbr-section-head">
         <svg class="sbr-ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
         Waste &amp; Expired Report
-        <span class="sbr-badge amber">Waste: ${sbrFmt(t.totalWaste)} · Expired: ${sbrFmt(t.totalExpired)}</span>
+        <span class="sbr-badge amber">Waste: ${sbrFmt(t.totalWaste)}</span>
       </div>
       <div class="sbr-section-body"></div>
     `;

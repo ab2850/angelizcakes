@@ -4309,8 +4309,8 @@ def branch_daily_report_summary():
                 order={"createdAt": "desc"},
                 take=100,
             )
-            return delivery_entries, stock_lots, all_branch_lots, branch_invs, stock_reqs
-        deliveries_list, stock_lots, all_branch_lots, branch_invs, stock_reqs = _db(load_day_deliveries_and_inventory)
+            return delivery_entries, stock_lots, all_branch_lots, branch_invs, stock_reqs, last_report
+        deliveries_list, stock_lots, all_branch_lots, branch_invs, stock_reqs, last_report = _db(load_day_deliveries_and_inventory)
         active_inventory_list = [
             {
                 "id": lot.id,
@@ -4389,6 +4389,29 @@ def branch_daily_report_summary():
             except ValueError:
                 return s[:10]
 
+        def _to_utc_dt(raw_ts: Any) -> datetime | None:
+            if isinstance(raw_ts, datetime):
+                return raw_ts.replace(tzinfo=timezone.utc) if raw_ts.tzinfo is None else raw_ts.astimezone(timezone.utc)
+            s = str(raw_ts or "").strip()
+            if not s:
+                return None
+            try:
+                dt_obj = datetime.fromisoformat(s.replace("Z", "+00:00"))
+                return dt_obj.replace(tzinfo=timezone.utc) if dt_obj.tzinfo is None else dt_obj.astimezone(timezone.utc)
+            except ValueError:
+                return None
+
+        last_report_date_iso = (
+            str(last_report.reportDate)[:10]
+            if last_report is not None and getattr(last_report, "reportDate", None)
+            else ""
+        )
+        last_report_submitted_at = (
+            _to_utc_dt(getattr(last_report, "submittedAt", None))
+            if last_report is not None
+            else None
+        )
+
         expired_by_key: dict[str, dict[str, Any]] = {}
         expiring_soon_notes: list[str] = []
         tomorrow_iso = (report_date + timedelta(days=1)).isoformat()
@@ -4398,6 +4421,14 @@ def branch_daily_report_summary():
             if exp_str and lot_qty > 0:
                 pname = (lot.product.name if lot.product else None) or lot.itemName or f"Product #{lot.productId}"
                 if exp_str <= report_date_iso:
+                    lot_received_dt = _to_utc_dt(getattr(lot, "receivedAt", None))
+                    received_after_report = bool(
+                        last_report_submitted_at is not None
+                        and lot_received_dt is not None
+                        and lot_received_dt > last_report_submitted_at
+                    )
+                    if last_report_date_iso and exp_str <= last_report_date_iso and not received_after_report:
+                        continue
                     k = pname.strip().lower()
                     cur = expired_by_key.get(k) or {
                         "productId": lot.productId,
@@ -4424,6 +4455,9 @@ def branch_daily_report_summary():
             if src_int != branch_id:
                 continue
             if str(det.get("status") or "").strip().lower() != "received":
+                continue
+            rcv_dt_utc = _to_utc_dt(det.get("receivedAt"))
+            if last_report_submitted_at is not None and rcv_dt_utc is not None and rcv_dt_utc <= last_report_submitted_at:
                 continue
             rcv_date_ph = _to_manila_date_str(det.get("receivedAt"))
             if rcv_date_ph and rcv_date_ph != report_date_iso:

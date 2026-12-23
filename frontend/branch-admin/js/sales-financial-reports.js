@@ -685,7 +685,7 @@
       <div class="sbr-section accent-amber">
         <div class="sbr-section-head">
           Waste &amp; Expired Report
-          <span class="sbr-badge amber">Waste: ${t.totalWaste} · Expired: ${t.totalExpired}</span>
+          <span class="sbr-badge amber">Waste: ${t.totalWaste}</span>
         </div>
         <div class="sbr-section-body">
           <div class="sbr-detail-wrap amber">
