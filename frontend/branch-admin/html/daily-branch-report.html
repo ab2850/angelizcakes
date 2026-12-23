@@ -179,16 +179,18 @@
   </form>
 </div>
 
-<div class="success-overlay" id="successOverlay">
+<div class="success-overlay" id="successOverlay" role="dialog" aria-modal="true" aria-labelledby="successTitle">
   <div class="success-card">
     <div class="success-icon">
       <svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
     </div>
-    <h3>Report Submitted</h3>
-    <p>
+    <h3 id="successTitle">Report Submitted</h3>
+    <p id="successSubtext">
       The daily inventory report for <strong id="successDate"></strong> has been sent successfully.
     </p>
+    <div class="success-meta" id="successMeta"></div>
     <div class="mini-stats" id="successStats"></div>
+    <div class="success-details" id="successDetails"></div>
     <button type="button" class="btn btn-primary" id="successDoneBtn">Done</button>
   </div>
 </div>

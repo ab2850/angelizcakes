@@ -528,29 +528,79 @@
 
   function normalizeSubmittedReport(item) {
     const rd = item.reportData && typeof item.reportData === 'object' ? item.reportData : {};
-    const products = Array.isArray(rd.products) ? rd.products : [];
-    const waste = Array.isArray(rd.waste) ? rd.waste : [];
+    const rawProducts = Array.isArray(rd.products) ? rd.products : [];
+    const rawWaste = Array.isArray(rd.waste) ? rd.waste : [];
+    const legacyMissingWaste = rawWaste.filter(w =>
+      String(w.source || '').toLowerCase() === 'delivery_shortage'
+      || String(w.reason || '').toLowerCase() === 'missing'
+    );
+    const waste = rawWaste.filter(w => !legacyMissingWaste.includes(w));
+    const legacyMissingByProduct = new Map();
+    legacyMissingWaste.forEach(w => {
+      const key = String(w.product || '').trim().toLowerCase();
+      if (key) legacyMissingByProduct.set(key, (legacyMissingByProduct.get(key) || 0) + toNum(w.quantity));
+    });
+    const storedOthers = Array.isArray(rd.others) ? rd.others : [];
+    const others = [
+      ...storedOthers,
+      ...legacyMissingWaste.map(w => ({
+        ...w,
+        reason: w.reason || 'missing',
+        reasonLabel: w.reasonLabel || 'Missing',
+        source: 'delivery_shortage'
+      }))
+    ];
+    const hasLegacyMissing = legacyMissingWaste.length > 0;
+    const products = rawProducts.map(p => {
+      const missingQty = legacyMissingByProduct.get(String(p.name || '').trim().toLowerCase()) || 0;
+      if (missingQty <= 0) return p;
+      const onHandOpening = toNum(p.onHandOpening);
+      const delivered = Math.max(0, toNum(p.delivered) - missingQty);
+      const productWaste = Math.max(0, toNum(p.waste) - missingQty);
+      return {
+        ...p,
+        delivered,
+        waste: productWaste,
+        closingOnHand: onHandOpening
+      };
+    });
     const rawTotals = rd.totals && typeof rd.totals === 'object' ? rd.totals : {};
+    const computedOnHand = products.reduce((s, p) => s + toNum(p.onHandOpening), 0);
+    const computedDelivered = products.reduce((s, p) => s + toNum(p.delivered), 0);
+    const computedSold = products.reduce((s, p) => s + toNum(p.sold), 0);
+    const computedWaste = waste.reduce((s, w) => s + toNum(w.quantity), 0)
+      || products.reduce((s, p) => s + toNum(p.waste), 0);
+    const computedExpired = waste.filter(w => w.isExpired || String(w.reason || '').toLowerCase() === 'expired')
+      .reduce((s, w) => s + toNum(w.quantity), 0);
+    const computedOthers = others.reduce((s, entry) => s + toNum(entry.quantity), 0);
+    const computedClosing = products.reduce((s, p) => s + toNum(p.closingOnHand), 0);
     const totals = {
       productsTracked: Number(rawTotals.productsTracked ?? products.length) || 0,
-      totalOnHand: Number(rawTotals.totalOnHand ?? products.reduce((s, p) => s + toNum(p.onHandOpening), 0)) || 0,
-      totalDelivered: Number(rawTotals.totalDelivered ?? products.reduce((s, p) => s + toNum(p.delivered), 0)) || 0,
-      totalSold: Number(rawTotals.totalSold ?? products.reduce((s, p) => s + toNum(p.sold), 0)) || 0,
-      totalWaste: Number(rawTotals.totalWaste ?? waste.reduce((s, w) => s + toNum(w.quantity), 0)) || 0,
-      totalExpired: Number(rawTotals.totalExpired ?? waste.filter(w => w.isExpired || w.reason === 'expired').reduce((s, w) => s + toNum(w.quantity), 0)) || 0,
-      totalClosing: Number(rawTotals.totalClosing ?? products.reduce((s, p) => s + toNum(p.closingOnHand), 0)) || 0
+      totalOnHand: Number(rawTotals.totalOnHand ?? computedOnHand) || 0,
+      totalDelivered: Number(hasLegacyMissing ? computedDelivered : (rawTotals.totalDelivered ?? computedDelivered)) || 0,
+      totalSold: Number(rawTotals.totalSold ?? computedSold) || 0,
+      totalWaste: Number(hasLegacyMissing ? computedWaste : (rawTotals.totalWaste ?? computedWaste)) || 0,
+      totalExpired: Number(hasLegacyMissing ? computedExpired : (rawTotals.totalExpired ?? computedExpired)) || 0,
+      totalOthers: Number(rawTotals.totalOthers ?? computedOthers) || 0,
+      totalClosing: Number(hasLegacyMissing ? computedClosing : (rawTotals.totalClosing ?? computedClosing)) || 0
     };
+    const dateIso = String(item.reportDate || rd.reportDate || '').slice(0, 10);
+    const dateDigits = dateIso.replace(/-/g, '');
+    const formattedReportCode = rd.reportCode || (dateDigits.length === 8
+      ? `INV-${dateDigits.slice(0, 4)}-${dateDigits.slice(4)}-${String(item.id).padStart(2, '0')}`
+      : `INV-${String(item.id).padStart(4, '0')}`);
     const rawStatus = String(rd.status || item.status || 'Submitted').trim();
     return {
       id: item.id,
-      reportCode: rd.reportCode || `RPT-${item.id}`,
+      reportCode: formattedReportCode,
       branchName: rd.branchName || item.branch?.name || window.branchAdminApi?.state?.branchName || 'Assigned Branch',
-      branchManager: rd.branchManager || window.branchAdminApi?.state?.profile?.name || 'Branch Manager',
-      reportDate: String(item.reportDate || rd.reportDate || '').slice(0, 10),
-      submittedAt: rd.submittedAt || item.createdAt || '',
+      branchManager: rd.branchManager || item.managerName || window.branchAdminApi?.state?.profile?.name || 'Branch Manager',
+      reportDate: dateIso,
+      submittedAt: item.submittedAt || rd.submittedAt || item.createdAt || '',
       status: rawStatus,
       products,
       waste,
+      others,
       totals,
       notes: rd.notes || ''
     };
@@ -572,6 +622,8 @@
         <span class="sbr-meta-item">${esc(report.reportCode)}</span>
       `;
     }
+    const unitByName = {};
+    report.products.forEach(p => { if (p?.name) unitByName[p.name] = p.unit || 'pcs'; });
     const prodRowsHtml = report.products.length
       ? report.products.map(p => `<tr>
           <td>${esc(p.name)}</td>
@@ -584,20 +636,35 @@
         </tr>`).join('')
       : '<tr><td colspan="7" class="sbr-empty">No product movement rows recorded.</td></tr>';
     const wasteRowsHtml = report.waste.length
-      ? report.waste.map(w => `<tr>
-          <td>${esc(w.product || '—')}</td>
-          <td>${toNum(w.quantity)}</td>
-          <td>${esc(w.reasonLabel || w.reason || '—')}</td>
-        </tr>`).join('')
+      ? report.waste.map(w => {
+          const u = unitByName[w.product] || '';
+          return `<tr>
+            <td>${esc(w.product || '—')}</td>
+            <td>${toNum(w.quantity)}${u ? ' ' + esc(u) : ''}</td>
+            <td>${esc(w.reasonLabel || w.reason || '—')}</td>
+          </tr>`;
+        }).join('')
       : '<tr><td colspan="3" class="sbr-empty">No waste or expired entries recorded.</td></tr>';
+    const othersRowsHtml = (report.others || []).length
+      ? report.others.map(entry => {
+          const u = unitByName[entry.product] || '';
+          return `<tr>
+            <td>${esc(entry.product || '—')}</td>
+            <td>${toNum(entry.quantity)}${u ? ' ' + esc(u) : ''}</td>
+            <td>${esc(entry.reasonLabel || entry.reason || 'Missing')}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="3" class="sbr-empty">No delivery shortages were reported under Others for this report.</td></tr>';
 
     content.innerHTML = `
       <div class="sbr-summary-grid">
         <div class="sbr-stat-card"><span class="sc-label">Products</span><span class="sc-value">${t.productsTracked}</span></div>
+        <div class="sbr-stat-card"><span class="sc-label">On Hand</span><span class="sc-value">${t.totalOnHand}</span></div>
         <div class="sbr-stat-card mint"><span class="sc-label">Delivered</span><span class="sc-value">${t.totalDelivered}</span></div>
         <div class="sbr-stat-card pink"><span class="sc-label">Sold</span><span class="sc-value">${t.totalSold}</span></div>
         <div class="sbr-stat-card amber"><span class="sc-label">Waste</span><span class="sc-value">${t.totalWaste}</span></div>
         <div class="sbr-stat-card amber"><span class="sc-label">Expired</span><span class="sc-value">${t.totalExpired}</span></div>
+        <div class="sbr-stat-card"><span class="sc-label">Others</span><span class="sc-value">${t.totalOthers}</span></div>
         <div class="sbr-stat-card mint"><span class="sc-label">Closing</span><span class="sc-value">${t.totalClosing}</span></div>
       </div>
       <div class="sbr-section accent-blue">
@@ -608,7 +675,7 @@
         <div class="sbr-section-body">
           <div class="sbr-detail-wrap">
             <table class="sbr-data-table">
-              <thead><tr><th>Product</th><th>Unit</th><th>Opening</th><th>Delivered</th><th>Sold</th><th>Waste</th><th>Closing</th></tr></thead>
+              <thead><tr><th>Product Name</th><th>Unit</th><th>On Hand</th><th>Delivered</th><th>Sold</th><th>Waste</th><th>Closing</th></tr></thead>
               <tbody>${prodRowsHtml}</tbody>
               <tfoot><tr><td colspan="2">TOTALS</td><td>${t.totalOnHand}</td><td>${t.totalDelivered}</td><td>${t.totalSold}</td><td>${t.totalWaste}</td><td>${t.totalClosing}</td></tr></tfoot>
             </table>
@@ -625,6 +692,20 @@
             <table class="sbr-data-table amber">
               <thead><tr><th>Product</th><th>Quantity</th><th>Reason</th></tr></thead>
               <tbody>${wasteRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="sbr-section accent-blue">
+        <div class="sbr-section-head">
+          Others — Delivery Shortages
+          <span class="sbr-badge blue">Missing: ${t.totalOthers}</span>
+        </div>
+        <div class="sbr-section-body">
+          <div class="sbr-detail-wrap">
+            <table class="sbr-data-table">
+              <thead><tr><th>Product</th><th>Quantity</th><th>Reason</th></tr></thead>
+              <tbody>${othersRowsHtml}</tbody>
             </table>
           </div>
         </div>
@@ -654,7 +735,7 @@
         .sort((a, b) => String(b.submittedAt || b.reportDate).localeCompare(String(a.submittedAt || a.reportDate)));
       if (countEl) countEl.textContent = `${submittedReportsCache.length} report${submittedReportsCache.length === 1 ? '' : 's'}`;
       if (!submittedReportsCache.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="sbr-empty">No daily reports submitted yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="sbr-empty">No daily reports submitted yet.</td></tr>';
         return;
       }
       tbody.innerHTML = submittedReportsCache.map(r => {
@@ -664,10 +745,12 @@
           <td><span class="sbr-id">${esc(r.reportCode)}</span></td>
           <td>${esc(fmtReportDate(r.reportDate))}</td>
           <td class="sbr-num">${t.productsTracked}</td>
+          <td class="sbr-num">${t.totalOnHand}</td>
           <td class="sbr-num mint">${t.totalDelivered}</td>
           <td class="sbr-num pink">${t.totalSold}</td>
-          <td class="sbr-num ${t.totalWaste > 0 ? 'amber' : 'zero'}">${t.totalWaste}</td>
-          <td class="sbr-num ${t.totalExpired > 0 ? 'amber' : 'zero'}">${t.totalExpired}</td>
+          <td class="sbr-num ${t.totalWaste > 0 ? 'amber' : 'zero'}">${t.totalWaste}${t.totalExpired ? ' · ' + t.totalExpired + ' exp' : ''}</td>
+          <td class="sbr-num ${t.totalOthers > 0 ? 'blue' : 'zero'}">${t.totalOthers}</td>
+          <td class="sbr-num mint">${t.totalClosing}</td>
           <td><span class="sbr-st ${isAck ? 'reviewed' : 'pending'}">${esc(isAck ? 'Acknowledged' : r.status)}</span></td>
           <td><button type="button" class="sbr-view-btn" data-view-br-report="${esc(r.id)}">View</button></td>
         </tr>`;
@@ -677,7 +760,7 @@
       });
       window.angelizPaginateTable?.(tbody, { pageSize: 10 });
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="9" class="sbr-empty" style="color:#a8455f;">Could not load submitted reports: ${esc(err.message || 'Connection failed')}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" class="sbr-empty" style="color:#a8455f;">Could not load submitted reports: ${esc(err.message || 'Connection failed')}</td></tr>`;
     }
   }
 

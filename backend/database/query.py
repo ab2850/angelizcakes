@@ -4449,13 +4449,14 @@ def branch_daily_report_summary():
         auto_notes_text = "\n".join(auto_notes_lines)
 
         all_keys = list(dict.fromkeys(
-            list(delivered_by_key.keys()) + list(pos_sold_by_key.keys()) + list(current_stock_by_key.keys()) + list(missing_by_key.keys())
+            list(delivered_by_key.keys()) + list(pos_sold_by_key.keys()) + list(current_stock_by_key.keys()) + list(missing_by_key.keys()) + list(expired_by_key.keys())
         ))
         for k in all_keys:
             d_rec = delivered_by_key.get(k)
             s_rec = pos_sold_by_key.get(k)
             c_rec = current_stock_by_key.get(k)
-            pname = (d_rec or s_rec or c_rec or {}).get("productName") or next(
+            exp_rec = expired_by_key.get(k)
+            pname = (d_rec or s_rec or c_rec or {}).get("productName") or (exp_rec or {}).get("product") or next(
                 (entry["product"] for entry in auto_others_list if entry["product"].strip().lower() == k),
                 "Product",
             )
@@ -4464,11 +4465,11 @@ def branch_daily_report_summary():
             delivered_q = received_q
             sold_q = int((s_rec or {}).get("sold") or 0)
             cur_stock_q = int((c_rec or {}).get("currentStock") or 0)
-            if delivered_q == 0 and sold_q == 0 and cur_stock_q == 0:
+            if delivered_q == 0 and sold_q == 0 and cur_stock_q == 0 and k not in missing_by_key and k not in expired_by_key:
                 continue
             opening_q = cur_stock_q
             auto_products_list.append({
-                "productId": (c_rec or {}).get("productId"),
+                "productId": (c_rec or exp_rec or {}).get("productId"),
                 "productName": pname,
                 "unit": unit,
                 "onHandOpening": opening_q,
@@ -9315,9 +9316,46 @@ def generate_public_custom_cake_preview():
         variation_idx = 1
 
     angle_hint = "front-3/4 view" if variation_idx == 1 else "elevated 3/4 view"
+    shape_lc = shape.lower()
+    structure_lc = structure.lower()
+    if shape_lc == "heart":
+        shape_prompt = (
+            "strictly heart-shaped cake with clear heart top silhouette, twin rounded lobes, "
+            "pointed bottom tip, not round"
+        )
+    elif shape_lc == "square":
+        shape_prompt = (
+            "strictly square-shaped cake with four equal flat straight sides and sharp 90-degree corners, not round"
+        )
+    elif shape_lc in {"rectangle", "rectangular", "quadrilateral"}:
+        shape_prompt = (
+            "strictly rectangular-shaped cake with flat straight vertical sides and crisp 90-degree corners, not round"
+        )
+    elif shape_lc in {"round", "circle", "circular"}:
+        shape_prompt = "strictly round cylindrical cake with smooth circular top and curved sides"
+    elif shape:
+        shape_prompt = (
+            f"strictly {shape}-shaped cake whose entire cake body and top outline clearly form a {shape}, "
+            "not a plain round cake"
+        )
+    else:
+        shape_prompt = ""
+
+    if structure_lc == "tier":
+        structure_prompt = (
+            f"multi-tiered stacked {shape} cake with every tier strictly {shape}-shaped".strip()
+            if shape
+            else "multi-tiered stacked cake"
+        )
+    elif structure_lc == "layer":
+        structure_prompt = "single-tier cake"
+    else:
+        structure_prompt = structure
+
     parts = [
         "Studio bakery photo of custom cake",
-        f"{structure} {shape}".strip(),
+        shape_prompt,
+        structure_prompt,
         size,
         occasion,
         theme,
@@ -9329,7 +9367,7 @@ def generate_public_custom_cake_preview():
         notes,
         f"{angle_hint}, soft natural light, white cake stand, realistic icing, no watermark",
     ]
-    prompt = ", ".join(p for p in parts if p)[:320]
+    prompt = ", ".join(p for p in parts if p)[:480]
 
     import urllib.error as _urlerr
     import urllib.parse as _urlparse

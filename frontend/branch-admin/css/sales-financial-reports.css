@@ -161,6 +161,7 @@ table.sbr-table tbody tr:hover td{background:#fff9fb;}
 .sbr-num.amber{color:#a06c1f;}
 .sbr-num.mint{color:#2f7d55;}
 .sbr-num.pink{color:#b65272;}
+.sbr-num.blue{color:#2f6f96;}
 .sbr-st{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;}
 .sbr-st.reviewed{background:#e3f6ec;color:#2f7d55;border:1px solid #c8ecd9;}
 .sbr-st.pending{background:#fff0f3;color:#b65272;border:1px solid #f2d5df;}
@@ -186,7 +187,7 @@ table.sbr-table tbody tr:hover td{background:#fff9fb;}
 .sbr-modal-foot-meta{font-size:12.5px;color:#8a6b74;}
 .sbr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:11px;border:1px solid #f2e3e6;background:#fff;color:#b65272;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;}
 .sbr-btn:hover{background:#fff0f3;}
-.sbr-summary-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;}
+.sbr-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
 .sbr-stat-card{border-radius:12px;padding:12px;border:1px solid #c6e6f7;background:#f0f8fd;display:flex;flex-direction:column;gap:3px;min-width:0;}
 .sbr-stat-card .sc-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#2f6f96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .sbr-stat-card .sc-value{font-size:21px;font-weight:700;color:#2f6f96;font-variant-numeric:tabular-nums;}

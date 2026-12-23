@@ -1061,11 +1061,11 @@
     : (/^(support|manual)-/i.test(rawInitialHash) ? "support-center" : "dashboard");
   let badgePollTimer = null;
   let livePollInFlight = false;
-  const AUTO_REFRESH_SKIP_VIEWS = new Set(["pos-terminal", "daily-branch-report", "support-center"]);
+  const AUTO_REFRESH_SKIP_VIEWS = new Set(["pos-terminal", "support-center"]);
 
   function isSafeForLiveRefresh() {
     if (document.hidden || viewMount.getAttribute("aria-busy") === "true") return false;
-    if (document.querySelector(".modal-overlay.show, .modal.open, dialog[open], #modalBackdrop.show, #genericModal.show")) return false;
+    if (document.querySelector(".modal-overlay.show, .modal.open, .success-overlay.show, dialog[open], #modalBackdrop.show, #genericModal.show")) return false;
     const activeEl = document.activeElement;
     if (activeEl && activeEl.matches && activeEl.matches("input, textarea, select, [contenteditable='true']")) return false;
     return true;

@@ -1746,6 +1746,7 @@ function openReportView(reportId) {
     stats.className = 'sbr-summary-grid';
     stats.innerHTML = `
       <div class="sbr-stat-card"><span class="sc-label">Products</span><span class="sc-value">${sbrFmt(t.productsTracked)}</span></div>
+      <div class="sbr-stat-card"><span class="sc-label">On Hand</span><span class="sc-value">${sbrFmt(t.totalOnHand)}</span></div>
       <div class="sbr-stat-card mint"><span class="sc-label">Delivered</span><span class="sc-value">${sbrFmt(t.totalDelivered)}</span></div>
       <div class="sbr-stat-card pink"><span class="sc-label">Sold</span><span class="sc-value">${sbrFmt(t.totalSold)}</span></div>
       <div class="sbr-stat-card amber"><span class="sc-label">Waste</span><span class="sc-value">${sbrFmt(t.totalWaste)}</span></div>

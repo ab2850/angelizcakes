@@ -16,6 +16,9 @@
   let productSeq = 0;
   let wasteSeq = 0;
   let loadedDateKey = '';
+  let lastSummarySignature = '';
+  let hasManualWasteEdits = false;
+  let summaryRefreshInFlight = false;
   let latestAutoSummary = { posTransactions: 0, posSales: 0, deliveries: [], others: [] };
 
   const branchName = () => window.branchAdminApi?.state?.branchName || 'Assigned Branch';
@@ -239,16 +242,20 @@
     if (elManager) elManager.value = managerName();
   }
 
-  async function loadDeliveriesForDate(dateValue, forceReload = false) {
+  async function loadDeliveriesForDate(dateValue, forceReload = false, options = {}) {
     const body = document.getElementById('movementBody');
     if (!body) return;
+    const silent = Boolean(options?.silent);
+    if (silent && summaryRefreshInFlight) return;
+    if (silent && document.getElementById('successOverlay')?.classList.contains('show')) return;
     syncSessionFields();
 
     const targetDate = dateValue || localDate();
-    if (!forceReload && loadedDateKey === targetDate && body.querySelector('.p-name')) {
+    if (!forceReload && !silent && loadedDateKey === targetDate && body.querySelector('.p-name')) {
       return;
     }
 
+    summaryRefreshInFlight = true;
     let deliveries = [];
     let activeInventory = [];
     let autoProducts = [];
@@ -257,9 +264,10 @@
     let autoNotes = '';
     let posTransactions = 0;
     let posSales = 0;
+    try {
     if (window.branchAdminApi?.getBranchReportSummary) {
       try {
-        const rawSummary = await window.branchAdminApi.getBranchReportSummary(targetDate);
+        const rawSummary = await window.branchAdminApi.getBranchReportSummary(targetDate, { noCache: true });
         const summary = rawSummary?.summary || rawSummary || {};
         posTransactions = Number(rawSummary?.posTransactions ?? summary.posTransactions ?? summary.totalTransactions ?? 0);
         posSales = Number(rawSummary?.posSales ?? summary.posSales ?? summary.totalSales ?? 0);
@@ -280,6 +288,7 @@
           : (Array.isArray(summary.autoOthers) ? summary.autoOthers : []);
         autoNotes = String(rawSummary?.autoNotes ?? summary.autoNotes ?? '').trim();
       } catch (err) {
+        if (silent) return;
         body.innerHTML = `
           <tr>
             <td colspan="6" style="text-align:center;padding:24px 16px;color:#a8455f;font-size:14px;">
@@ -293,6 +302,22 @@
       }
     }
 
+    const nextSignature = JSON.stringify({
+      targetDate,
+      posTransactions,
+      posSales,
+      autoProducts,
+      autoWaste,
+      autoOthers,
+      autoNotes,
+      deliveriesCount: deliveries.length,
+      activeCount: activeInventory.length
+    });
+    if (silent && !forceReload && loadedDateKey === targetDate && nextSignature === lastSummarySignature) {
+      return;
+    }
+    const isSameDateMerge = silent && loadedDateKey === targetDate && Boolean(body.querySelector('.p-name'));
+    lastSummarySignature = nextSignature;
     latestAutoSummary = { posTransactions, posSales, deliveries, others: autoOthers };
     renderOthersEntries(autoOthers);
     loadedDateKey = targetDate;
@@ -352,29 +377,73 @@
       list = [...aggregated.values()];
     }
 
-    body.innerHTML = '';
-
-    if (!list.length) {
-      body.innerHTML = `
-        <tr>
-          <td colspan="6" style="text-align:center;padding:26px 16px;color:var(--muted);font-size:14px;line-height:1.6;">
-            No deliveries or active inventory products found for this branch on ${esc(targetDate)}.<br>
-            Products will appear here automatically once a delivery or stock lot is recorded in Branch Inventory.
-          </td>
-        </tr>`;
+    if (isSameDateMerge && list.length) {
+      const existingRows = [...body.querySelectorAll('tr')];
+      const rowByKey = new Map();
+      existingRows.forEach(tr => {
+        const n = tr.querySelector('.p-name')?.value?.trim().toLowerCase();
+        if (n) rowByKey.set(n, tr);
+      });
+      const incomingKeys = new Set();
+      list.forEach(p => {
+        const key = p.name.toLowerCase();
+        incomingKeys.add(key);
+        const existing = rowByKey.get(key);
+        if (existing) {
+          if (p.productId != null && p.productId !== '') {
+            existing.dataset.productId = String(p.productId);
+          }
+          const unitEl = existing.querySelector('.p-unit');
+          const onhandEl = existing.querySelector('.p-onhand');
+          const delEl = existing.querySelector('.p-delivered');
+          const soldEl = existing.querySelector('.p-sold');
+          if (unitEl) unitEl.value = p.unit;
+          if (delEl) delEl.value = p.delivered ?? 0;
+          if (onhandEl && onhandEl.dataset.userEdited !== '1') onhandEl.value = p.onhand ?? 0;
+          if (soldEl && soldEl.dataset.userEdited !== '1') soldEl.value = p.sold ?? 0;
+        } else {
+          addProductRow({
+            productId: p.productId ?? null,
+            name: p.name,
+            unit: p.unit,
+            onhand: p.onhand ?? 0,
+            delivered: p.delivered ?? 0,
+            sold: p.sold ?? 0
+          });
+        }
+      });
+      existingRows.forEach(tr => {
+        const n = tr.querySelector('.p-name')?.value?.trim().toLowerCase();
+        const edited = tr.querySelector('[data-user-edited="1"]');
+        if (n && !incomingKeys.has(n) && !edited) {
+          tr.remove();
+        }
+      });
     } else {
-      list.forEach(p => addProductRow({
-        productId: p.productId ?? null,
-        name: p.name,
-        unit: p.unit,
-        onhand: p.onhand ?? 0,
-        delivered: p.delivered ?? 0,
-        sold: p.sold ?? 0
-      }));
+      body.innerHTML = '';
+
+      if (!list.length) {
+        body.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align:center;padding:26px 16px;color:var(--muted);font-size:14px;line-height:1.6;">
+              No deliveries or active inventory products found for this branch on ${esc(targetDate)}.<br>
+              Products will appear here automatically once a delivery or stock lot is recorded in Branch Inventory.
+            </td>
+          </tr>`;
+      } else {
+        list.forEach(p => addProductRow({
+          productId: p.productId ?? null,
+          name: p.name,
+          unit: p.unit,
+          onhand: p.onhand ?? 0,
+          delivered: p.delivered ?? 0,
+          sold: p.sold ?? 0
+        }));
+      }
     }
 
     const wasteBodyEl = document.getElementById('wasteBody');
-    if (wasteBodyEl) {
+    if (wasteBodyEl && (!isSameDateMerge || !hasManualWasteEdits)) {
       wasteBodyEl.innerHTML = '';
       if (autoWaste.length) {
         const prodRowList = [...document.querySelectorAll('#movementBody tr')];
@@ -401,19 +470,30 @@
       }
     }
     const notesEl = document.getElementById('notes');
-    if (notesEl && autoNotes && (!notesEl.value.trim() || notesEl.dataset.autofilled === '1')) {
-      notesEl.value = autoNotes;
-      notesEl.dataset.autofilled = '1';
+    if (notesEl && (!notesEl.value.trim() || notesEl.dataset.autofilled === '1')) {
+      if (autoNotes) {
+        notesEl.value = autoNotes;
+        notesEl.dataset.autofilled = '1';
+      } else if (notesEl.dataset.autofilled === '1') {
+        notesEl.value = '';
+        delete notesEl.dataset.autofilled;
+      }
     }
     refreshWasteOptions();
     recalcAll();
+    } finally {
+      summaryRefreshInFlight = false;
+    }
   }
 
   function resetForm() {
     const wasteBody = document.getElementById('wasteBody');
     if (wasteBody) wasteBody.innerHTML = '';
     const notesEl = document.getElementById('notes');
-    if (notesEl) notesEl.value = '';
+    if (notesEl) {
+      notesEl.value = '';
+      delete notesEl.dataset.autofilled;
+    }
     const confirmEl = document.getElementById('confirmCheck');
     if (confirmEl) confirmEl.checked = false;
     const dateEl = document.getElementById('closingDate');
@@ -421,6 +501,8 @@
     if (dateEl) dateEl.value = today;
 
     loadedDateKey = '';
+    lastSummarySignature = '';
+    hasManualWasteEdits = false;
     addWasteRow();
     loadDeliveriesForDate(today, true);
   }
@@ -578,25 +660,125 @@
       if (!window.branchAdminApi?.submitDailyReport) {
         throw new Error('Branch Admin API is unavailable.');
       }
-      await window.branchAdminApi.submitDailyReport({
+      const res = await window.branchAdminApi.submitDailyReport({
         reportDate: closingDate,
         reportData
       });
 
-      const displayDate = new Date(closingDate + 'T00:00:00').toLocaleDateString('en-US', {
+      const savedItem = res?.item && typeof res.item === 'object' ? res.item : null;
+      const savedRd = savedItem?.reportData && typeof savedItem.reportData === 'object'
+        ? savedItem.reportData
+        : reportData;
+      const savedProducts = Array.isArray(savedRd.products) ? savedRd.products : products;
+      const savedWaste = Array.isArray(savedRd.waste) ? savedRd.waste : wasteEntries;
+      const savedOthers = Array.isArray(savedRd.others) ? savedRd.others : (reportData.others || []);
+      const savedTotals = savedRd.totals && typeof savedRd.totals === 'object'
+        ? { ...totals, ...savedRd.totals }
+        : totals;
+      const savedDateIso = String(savedItem?.reportDate || savedRd.reportDate || closingDate).slice(0, 10);
+      const dateDigits = savedDateIso.replace(/-/g, '');
+      const savedReportCode = savedRd.reportCode || (savedItem?.id != null
+        ? (dateDigits.length === 8
+            ? `INV-${dateDigits.slice(0, 4)}-${dateDigits.slice(4)}-${String(savedItem.id).padStart(2, '0')}`
+            : `INV-${String(savedItem.id).padStart(4, '0')}`)
+        : '');
+
+      const displayDate = new Date(savedDateIso + 'T00:00:00').toLocaleDateString('en-US', {
         month: 'long', day: 'numeric', year: 'numeric'
       });
       const successDateEl = document.getElementById('successDate');
+      const successMetaEl = document.getElementById('successMeta');
       const successStatsEl = document.getElementById('successStats');
+      const successDetailsEl = document.getElementById('successDetails');
       const successOverlay = document.getElementById('successOverlay');
       if (successDateEl) successDateEl.textContent = displayDate;
+      if (successMetaEl) {
+        const bName = savedRd.branchName || reportData.branchName;
+        const mName = savedRd.branchManager || reportData.branchManager;
+        successMetaEl.innerHTML = [
+          savedReportCode ? `<span class="success-meta-chip">${esc(savedReportCode)}</span>` : '',
+          bName ? `<span class="success-meta-chip">${esc(bName)}</span>` : '',
+          mName ? `<span class="success-meta-chip">Prepared by ${esc(mName)}</span>` : ''
+        ].filter(Boolean).join('');
+      }
       if (successStatsEl) {
         successStatsEl.innerHTML = `
-          <span class="mini-stat">${totals.productsTracked} products</span>
-          <span class="mini-stat mint">${totals.totalDelivered} delivered</span>
-          <span class="mini-stat">${totals.totalSold} sold</span>
-          <span class="mini-stat amber">${totals.totalWaste} wasted</span>
-          <span class="mini-stat">${totals.totalOthers} others</span>
+          <div class="mini-stat"><span class="ms-label">Products</span><span class="ms-val">${round2(num(savedTotals.productsTracked))}</span></div>
+          <div class="mini-stat"><span class="ms-label">On Hand</span><span class="ms-val">${round2(num(savedTotals.totalOnHand))}</span></div>
+          <div class="mini-stat mint"><span class="ms-label">Delivered</span><span class="ms-val">${round2(num(savedTotals.totalDelivered))}</span></div>
+          <div class="mini-stat pink"><span class="ms-label">Sold</span><span class="ms-val">${round2(num(savedTotals.totalSold))}</span></div>
+          <div class="mini-stat amber"><span class="ms-label">Waste</span><span class="ms-val">${round2(num(savedTotals.totalWaste))}</span></div>
+          <div class="mini-stat amber"><span class="ms-label">Expired</span><span class="ms-val">${round2(num(savedTotals.totalExpired))}</span></div>
+          <div class="mini-stat"><span class="ms-label">Others</span><span class="ms-val">${round2(num(savedTotals.totalOthers))}</span></div>
+          <div class="mini-stat mint"><span class="ms-label">Closing</span><span class="ms-val">${round2(num(savedTotals.totalClosing))}</span></div>
+        `;
+      }
+      if (successDetailsEl) {
+        const prodRowsHtml = savedProducts.map(p => `
+          <tr>
+            <td>${esc(p.name)} <span style="color:#8a7780;font-size:11px;">(${esc(p.unit || 'pcs')})</span></td>
+            <td class="num">${round2(num(p.onHandOpening))}</td>
+            <td class="num">${round2(num(p.delivered))}</td>
+            <td class="num">${round2(num(p.sold))}</td>
+            <td class="num">${round2(num(p.waste))}</td>
+            <td class="num">${round2(num(p.closingOnHand))}</td>
+          </tr>
+        `).join('');
+        const wasteBlock = savedWaste.length ? `
+          <div class="success-detail-box amber">
+            <div class="success-detail-head">Waste &amp; Expired (${savedWaste.length})</div>
+            <div class="success-detail-scroll">
+              <table class="success-mini-table">
+                <thead><tr><th>Product</th><th class="num">Qty</th><th>Reason</th></tr></thead>
+                <tbody>
+                  ${savedWaste.map(w => `<tr><td>${esc(w.product || '—')}</td><td class="num">${round2(num(w.quantity))}</td><td>${esc(w.reasonLabel || w.reason || '—')}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : '';
+        const othersBlock = savedOthers.length ? `
+          <div class="success-detail-box">
+            <div class="success-detail-head">Others — Delivery Shortages (${savedOthers.length})</div>
+            <div class="success-detail-scroll">
+              <table class="success-mini-table">
+                <thead><tr><th>Product</th><th class="num">Qty</th><th>Reason</th></tr></thead>
+                <tbody>
+                  ${savedOthers.map(o => `<tr><td>${esc(o.product || '—')}</td><td class="num">${round2(num(o.quantity))}</td><td>${esc(o.reasonLabel || o.reason || 'Missing')}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : '';
+        const savedNotes = String(savedRd.notes ?? reportData.notes ?? '').trim();
+        const notesBlock = savedNotes ? `
+          <div class="success-detail-box mint">
+            <div class="success-detail-head">Notes &amp; Follow-ups</div>
+            <div class="success-notes-text">${esc(savedNotes)}</div>
+          </div>
+        ` : '';
+        successDetailsEl.innerHTML = `
+          <div class="success-detail-box">
+            <div class="success-detail-head">Submitted Product Movement</div>
+            <div class="success-detail-scroll">
+              <table class="success-mini-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th class="num">On Hand</th>
+                    <th class="num">Delivered</th>
+                    <th class="num">Sold</th>
+                    <th class="num">Waste</th>
+                    <th class="num">Closing</th>
+                  </tr>
+                </thead>
+                <tbody>${prodRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+          ${wasteBlock}
+          ${othersBlock}
+          ${notesBlock}
         `;
       }
       if (successOverlay) successOverlay.classList.add('show');
@@ -632,10 +814,13 @@
 
     dateInput?.addEventListener('change', () => {
       loadedDateKey = '';
+      lastSummarySignature = '';
+      hasManualWasteEdits = false;
       loadDeliveriesForDate(dateInput.value, true);
     });
 
     document.getElementById('addWasteBtn')?.addEventListener('click', () => {
+      hasManualWasteEdits = true;
       addWasteRow();
       refreshWasteOptions();
       recalcAll();
@@ -649,14 +834,27 @@
       delete notesField.dataset.autofilled;
     });
 
-    document.getElementById('movementBody')?.addEventListener('input', recalcAll);
+    document.getElementById('movementBody')?.addEventListener('input', (e) => {
+      const target = e.target;
+      if (target && (target.classList?.contains('p-onhand') || target.classList?.contains('p-sold'))) {
+        target.dataset.userEdited = '1';
+      }
+      recalcAll();
+    });
 
     const wasteBody = document.getElementById('wasteBody');
-    wasteBody?.addEventListener('input', recalcAll);
-    wasteBody?.addEventListener('change', recalcAll);
+    wasteBody?.addEventListener('input', () => {
+      hasManualWasteEdits = true;
+      recalcAll();
+    });
+    wasteBody?.addEventListener('change', () => {
+      hasManualWasteEdits = true;
+      recalcAll();
+    });
     wasteBody?.addEventListener('click', (e) => {
       const btn = e.target.closest('.row-del');
       if (!btn) return;
+      hasManualWasteEdits = true;
       btn.closest('tr')?.remove();
       if (!document.querySelectorAll('#wasteBody tr').length) {
         addWasteRow();
@@ -685,11 +883,27 @@
 
   initDailyReportPage();
 
-  window.refreshDailyBranchReport = function () {
+  if (window.__angelizDailyReportVisibilityHandler) {
+    document.removeEventListener('visibilitychange', window.__angelizDailyReportVisibilityHandler);
+    window.removeEventListener('focus', window.__angelizDailyReportVisibilityHandler);
+  }
+  const handleVisibilityRefresh = () => {
+    if (document.hidden) return;
+    if (!document.getElementById('dailyReportForm')) return;
+    if (document.getElementById('successOverlay')?.classList.contains('show')) return;
+    const dateVal = document.getElementById('closingDate')?.value || localDate();
+    loadDeliveriesForDate(dateVal, false, { silent: true });
+  };
+  window.__angelizDailyReportVisibilityHandler = handleVisibilityRefresh;
+  document.addEventListener('visibilitychange', handleVisibilityRefresh);
+  window.addEventListener('focus', handleVisibilityRefresh);
+
+  window.refreshDailyBranchReport = function (opts = {}) {
+    if (!document.getElementById('dailyReportForm')) return;
     syncSessionFields();
     const dateVal = document.getElementById('closingDate')?.value || localDate();
-    if (loadedDateKey !== dateVal) {
-      loadDeliveriesForDate(dateVal, true);
-    }
+    const isSilent = Boolean(opts?.silent) || loadedDateKey === dateVal;
+    const force = Boolean(opts?.force) || loadedDateKey !== dateVal;
+    return loadDeliveriesForDate(dateVal, force, { silent: isSilent });
   };
 })();

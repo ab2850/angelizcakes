@@ -413,9 +413,9 @@
         reason: payload.reason
       });
     },
-    getBranchReportSummary(reportDate) {
+    getBranchReportSummary(reportDate, options = {}) {
       const qs = reportDate ? `?reportDate=${encodeURIComponent(reportDate)}` : "";
-      return requestJson(`${API_BASE}/admin/branch-reports/summary${qs}`);
+      return requestJson(`${API_BASE}/admin/branch-reports/summary${qs}`, options);
     },
     submitDailyReport(payload) {
       return mutateJson("POST", `${API_BASE}/admin/branch-reports`, {
