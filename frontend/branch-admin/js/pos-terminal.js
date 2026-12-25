@@ -26,6 +26,7 @@ let cart = [];
 let searchQuery = '';
 
 const TXN_STORAGE_KEY = 'angeliz_pos_transactions';
+const POS_VAT_RATE = 0.02;
 let transactions = [];
 
 function loadTransactions() {
@@ -230,6 +231,11 @@ function calcSubtotal() {
   return Math.round(raw * 100) / 100;
 }
 
+function calcIncludedVat(total) {
+  const totalCents = Math.round(Number(total || 0) * 100);
+  return Math.round(totalCents * POS_VAT_RATE / (1 + POS_VAT_RATE)) / 100;
+}
+
 let isCheckingOut = false;
 
 function formatPosPeso(val) {
@@ -272,6 +278,8 @@ function updatePaymentSummary() {
 
 function updateTotals() {
   const total = calcSubtotal();
+  const vatEl = document.getElementById('vatAmount');
+  if (vatEl) vatEl.textContent = formatPosPeso(calcIncludedVat(total));
   document.getElementById('totalAmount').textContent = formatPosPeso(total);
   updatePaymentSummary();
 }
@@ -367,6 +375,7 @@ async function checkoutOrder() {
     const cartSnapshot = JSON.parse(JSON.stringify(cart));
 
     let serverOrderNumber = null;
+    let serverSale = null;
     let receiptEmailSent = false;
     let receiptEmailError = '';
     if (window.branchAdminApi?.createPosSale) {
@@ -382,6 +391,7 @@ async function checkoutOrder() {
       };
       if (receiptEmail) payload.receiptEmail = receiptEmail;
       const apiRes = await window.branchAdminApi.createPosSale(payload);
+      serverSale = apiRes.item || null;
       serverOrderNumber = apiRes.item?.orderNumber || (apiRes.item?.id ? `POS-${apiRes.item.id}` : null);
       receiptEmailSent = Boolean(apiRes.receiptEmailSent);
       receiptEmailError = apiRes.receiptEmailError || '';
@@ -397,10 +407,11 @@ async function checkoutOrder() {
       id: serverOrderNumber || ('TXN-' + Math.floor(100000 + Math.random() * 900000)),
       timestamp: new Date().toISOString(),
       items: cartSnapshot,
-      subtotal: sub,
-      discount: 0,
+      subtotal: Number(serverSale?.subtotal ?? sub),
+      discount: Number(serverSale?.discountAmount ?? 0),
       discountType: 'none',
-      total: total,
+      taxAmount: Number(serverSale?.taxAmount ?? calcIncludedVat(total)),
+      total: Number(serverSale?.totalAmount ?? total),
       amountReceived: amountReceived,
       changeAmount: changeAmount,
       paymentMethod: 'Cash',
@@ -468,7 +479,7 @@ function showReceiptModal(txn) {
       <div style="border-bottom:2px dashed var(--pink-300); margin:8px 0"></div>
       <div class="receipt-row"><span>Subtotal:</span><span>₱${Number(txn.subtotal || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
       ${txn.discount > 0 ? `<div class="receipt-row"><span>Discount (${esc(txn.discountType)}):</span><span>-₱${Number(txn.discount || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>` : ''}
-      <div class="receipt-row"><span>VAT:</span><span>₱0.00</span></div>
+      <div class="receipt-row"><span>VAT (2% included):</span><span>${formatPosPeso(txn.taxAmount ?? calcIncludedVat(txn.total))}</span></div>
       <div class="receipt-row total-row"><span>TOTAL:</span><span>₱${Number(txn.total || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
       <div class="receipt-row" style="margin-top:6px"><span>Received (${esc(txn.paymentMethod)}):</span><span>₱${Number(txn.amountReceived ?? txn.total ?? 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
       <div class="receipt-row"><span>Change:</span><span>₱${Number(txn.changeAmount ?? 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>

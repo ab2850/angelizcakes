@@ -33,6 +33,7 @@ from backend.authentication.email_service import (
 
 api = Blueprint("database_api", __name__, url_prefix="/api/v1")
 logger = logging.getLogger(__name__)
+POS_VAT_RATE = Decimal("0.02")
 
 RESOURCES: dict[str, dict[str, Any]] = {
     "branches": {
@@ -3886,6 +3887,9 @@ def create_pos_sale():
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
             total = subtotal - discount_amount
+            tax_amount = (
+                total * POS_VAT_RATE / (Decimal("1") + POS_VAT_RATE)
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             order = await transaction.order.create(data=_prepare_model_data(
                 "order",
                 {
@@ -3899,7 +3903,7 @@ def create_pos_sale():
                     "isPickup": True,
                     "subtotal": subtotal,
                     "discountAmount": discount_amount,
-                    "taxAmount": Decimal("0.00"),
+                    "taxAmount": tax_amount,
                     "totalAmount": total,
                     "paymentMethod": payment_method,
                     "paymentStatus": "completed",
@@ -3995,6 +3999,7 @@ def create_pos_sale():
                 "customerName": customer.name,
                 "subtotal": str(subtotal),
                 "discountAmount": str(discount_amount),
+                "taxAmount": str(tax_amount),
                 "totalAmount": str(total),
                 "paymentMethod": payment_method,
                 "paymentStatus": "completed",
@@ -4037,7 +4042,7 @@ def create_pos_sale():
             + "\n----------------------------------------\n"
             f"Subtotal: PHP {Decimal(result['subtotal']):,.2f}\n"
             f"{discount_line}"
-            "Tax: PHP 0.00\n"
+            f"VAT (2% included): PHP {Decimal(result['taxAmount']):,.2f}\n"
             f"TOTAL PAID: PHP {Decimal(result['totalAmount']):,.2f}\n"
             "----------------------------------------\n\n"
             "Thank you for choosing Angeliz Cakes!\n"
@@ -9410,22 +9415,34 @@ def generate_public_custom_cake_preview():
     else:
         structure_prompt = structure
 
-    parts = [
-        "Studio bakery photo of custom cake",
-        shape_prompt,
-        structure_prompt,
-        size,
-        occasion,
-        theme,
-        f"{flavor} flavor" if flavor else "",
-        f"{frosting} frosting" if frosting else "",
-        outer_finish,
-        add_ons,
-        f'text "{dedication}"' if dedication else "",
-        notes,
-        f"{angle_hint}, soft natural light, white cake stand, realistic icing, no watermark",
+    requirements = [
+        f"- Cake structure: {structure_prompt}" if structure_prompt else "",
+        f"- Cake shape: {shape_prompt}" if shape_prompt else "",
+        f"- Size and tier dimensions: {size}" if size else "",
+        f"- Occasion: {occasion}" if occasion else "",
+        f"- Theme and colors: {theme}" if theme else "",
+        f"- Flavor: {flavor}" if flavor else "",
+        f"- Base frosting: {frosting}" if frosting else "",
+        f"- Outer finish: {outer_finish}" if outer_finish else "",
+        f"- Add-ons and decorations: {add_ons}" if add_ons else "",
+        (
+            f'- Exact inscription: "{dedication}". Reproduce only this wording clearly; '
+            "do not add other text."
+        ) if dedication else "- Do not add writing or lettering to the cake.",
+        f"- Additional design notes: {notes}" if notes else "",
     ]
-    prompt = ", ".join(p for p in parts if p)[:480]
+    prompt = "\n".join(
+        [
+            "Create a photorealistic studio bakery product photograph of one custom cake.",
+            "Follow every provided cake selection exactly. Do not omit, replace, or contradict a selected detail.",
+            "Required design details:",
+            *(requirement for requirement in requirements if requirement),
+            (
+                f"Composition: {angle_hint}; soft natural light; white cake stand; "
+                "realistic icing; no watermark."
+            ),
+        ]
+    )
 
     import urllib.error as _urlerr
     import urllib.parse as _urlparse
