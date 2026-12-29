@@ -314,7 +314,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
   }
 
   function getActiveShapeValue() {
-    return state.shapeCustom.trim() || (state.shape === "Square" ? "Rectangle" : state.shape) || "";
+    return state.shapeCustom.trim() || state.shape || "";
   }
 
   function getActiveTierCount() {
@@ -2181,7 +2181,7 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
           <div class="customization-wizard-cake-preview-loader" id="cwPreviewLoader">Generating 2 AI preview options…</div>
           <div class="customization-wizard-ai-choices" id="cwPreviewChoices" hidden></div>
           <p class="customization-wizard-cake-preview-note" id="cwPreviewNote" aria-live="polite"></p>
-          <p class="customization-wizard-ai-disclaimer">AI-generated preview for visual reference only.</p>
+          <p class="customization-wizard-ai-disclaimer">AI-generated preview for visual reference only and may make mistakes.</p>
           <div id="cwUsePreviewWrap" style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:8px;" hidden>
             <label class="customization-wizard-cake-preview-reference" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:0.85rem;font-weight:700;">
               <input type="checkbox" id="cwUsePreviewRef"${aiUseAsReference ? " checked" : ""}>

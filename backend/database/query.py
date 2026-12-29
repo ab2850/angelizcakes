@@ -9378,19 +9378,37 @@ def generate_public_custom_cake_preview():
     except (TypeError, ValueError):
         variation_idx = 1
 
-    angle_hint = "front-3/4 view" if variation_idx == 1 else "elevated 3/4 view"
+    angle_hint = (
+        "elevated 3/4 view with the full top outline of every tier clearly visible"
+        if variation_idx == 1
+        else "higher elevated 3/4 view showing the complete outline of every tier"
+    )
     shape_lc = shape.lower()
     structure_lc = structure.lower()
     if shape_lc == "heart":
-        shape_geometry = "Keep the heart outline with two upper lobes and one pointed lower tip."
+        shape_geometry = (
+            "Keep two upper lobes and one pointed lower tip. No circular, oval, or cylindrical tiers."
+        )
     elif shape_lc == "square":
-        shape_geometry = "Keep four equal straight sides and four sharp 90-degree corners."
+        shape_geometry = (
+            "Keep a square footprint with four equal straight sides and four sharp 90-degree corners; "
+            "do not stretch it into a rectangle. No circular, oval, or cylindrical tiers."
+        )
     elif shape_lc in {"rectangle", "rectangular", "quadrilateral"}:
-        shape_geometry = "Keep a rectangular outline with straight sides and four crisp 90-degree corners."
+        shape_geometry = (
+            "Keep a rectangular footprint with straight sides and four crisp 90-degree corners; "
+            "do not round the corners. No circular, oval, or cylindrical tiers."
+        )
     elif shape_lc in {"round", "circle", "circular"}:
-        shape_geometry = "Keep a circular footprint and continuous cylindrical sides."
+        shape_geometry = (
+            "Keep a circular footprint and continuous cylindrical sides. "
+            "Do not use square, rectangular, or angular tiers."
+        )
     elif shape:
-        shape_geometry = f"Make the entire cake body outline clearly recognizable as {shape}."
+        shape_geometry = (
+            f"Make every tier's entire cake-body outline clearly recognizable as {shape}. "
+            "Do not replace it with a generic circular or cylindrical tier."
+        )
     else:
         shape_geometry = ""
 
@@ -9399,10 +9417,11 @@ def generate_public_custom_cake_preview():
             f"NON-NEGOTIABLE CAKE-BODY SHAPE: {shape} only. The cake body itself must have "
             f"the exact {shape} outline when viewed from above. Every tier individually must "
             f"have this same {shape} outline; smaller tiers may be proportionally scaled but "
-            "must never become a different shape. Keep the cake body's sides and "
-            "edges faithful to this outline. Do not substitute, combine, round off, or "
-            "reinterpret the selected shape. Decorations and frosting must not change or "
-            f"obscure the cake silhouette. {shape_geometry}"
+            "must never become a different shape. Make the outline obvious and easy to verify "
+            "from the elevated camera view. Keep the cake body's sides and edges faithful to "
+            "this outline. Do not substitute, combine, round off, or reinterpret the selected "
+            "shape. Decorations and frosting must not change or obscure the cake silhouette. "
+            f"{shape_geometry}"
         )
         if shape
         else ""
@@ -9433,14 +9452,17 @@ def generate_public_custom_cake_preview():
         f"- Outer finish: {outer_finish}" if outer_finish else "",
         f"- Add-ons and decorations: {add_ons}" if add_ons else "",
         (
-            f'- Exact inscription: "{dedication}". Reproduce only this wording clearly; '
-            "do not add other text."
+            f'- Exact inscription, once only: "{dedication}". Preserve its exact spelling, '
+            "characters, and word order. Attach the lettering physically to the cake as "
+            "piped icing or a topper secured into the cake; no floating or overlaid text, "
+            "no split or altered words, and no additional writing."
         ) if dedication else "- Do not add writing or lettering to the cake.",
         f"- Additional design notes: {notes}" if notes else "",
     ]
     prompt = "\n".join(
         [
             "Create a photorealistic studio bakery product photograph of one custom cake.",
+            "Show one cake only, not a collage or multiple cakes.",
             *(
                 [
                     "The selected cake-body shape is the highest-priority design constraint; "
