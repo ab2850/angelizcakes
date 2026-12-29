@@ -33,7 +33,7 @@ from backend.authentication.email_service import (
 
 api = Blueprint("database_api", __name__, url_prefix="/api/v1")
 logger = logging.getLogger(__name__)
-POS_VAT_RATE = Decimal("0.02")
+POS_VAT_RATE = Decimal("0.12")
 
 RESOURCES: dict[str, dict[str, Any]] = {
     "branches": {
@@ -4042,7 +4042,7 @@ def create_pos_sale():
             + "\n----------------------------------------\n"
             f"Subtotal: PHP {Decimal(result['subtotal']):,.2f}\n"
             f"{discount_line}"
-            f"VAT (2% included): PHP {Decimal(result['taxAmount']):,.2f}\n"
+            f"VAT (12% included): PHP {Decimal(result['taxAmount']):,.2f}\n"
             f"TOTAL PAID: PHP {Decimal(result['totalAmount']):,.2f}\n"
             "----------------------------------------\n\n"
             "Thank you for choosing Angeliz Cakes!\n"
@@ -9382,31 +9382,38 @@ def generate_public_custom_cake_preview():
     shape_lc = shape.lower()
     structure_lc = structure.lower()
     if shape_lc == "heart":
-        shape_prompt = (
-            "strictly heart-shaped cake with clear heart top silhouette, twin rounded lobes, "
-            "pointed bottom tip, not round"
-        )
+        shape_geometry = "Keep the heart outline with two upper lobes and one pointed lower tip."
     elif shape_lc == "square":
-        shape_prompt = (
-            "strictly square-shaped cake with four equal flat straight sides and sharp 90-degree corners, not round"
-        )
+        shape_geometry = "Keep four equal straight sides and four sharp 90-degree corners."
     elif shape_lc in {"rectangle", "rectangular", "quadrilateral"}:
-        shape_prompt = (
-            "strictly rectangular-shaped cake with flat straight vertical sides and crisp 90-degree corners, not round"
-        )
+        shape_geometry = "Keep a rectangular outline with straight sides and four crisp 90-degree corners."
     elif shape_lc in {"round", "circle", "circular"}:
-        shape_prompt = "strictly round cylindrical cake with smooth circular top and curved sides"
+        shape_geometry = "Keep a circular footprint and continuous cylindrical sides."
     elif shape:
-        shape_prompt = (
-            f"strictly {shape}-shaped cake whose entire cake body and top outline clearly form a {shape}, "
-            "not a plain round cake"
-        )
+        shape_geometry = f"Make the entire cake body outline clearly recognizable as {shape}."
     else:
-        shape_prompt = ""
+        shape_geometry = ""
+
+    shape_prompt = (
+        (
+            f"NON-NEGOTIABLE CAKE-BODY SHAPE: {shape} only. The cake body itself must have "
+            f"the exact {shape} outline when viewed from above. Every tier individually must "
+            f"have this same {shape} outline; smaller tiers may be proportionally scaled but "
+            "must never become a different shape. Keep the cake body's sides and "
+            "edges faithful to this outline. Do not substitute, combine, round off, or "
+            "reinterpret the selected shape. Decorations and frosting must not change or "
+            f"obscure the cake silhouette. {shape_geometry}"
+        )
+        if shape
+        else ""
+    )
 
     if structure_lc == "tier":
         structure_prompt = (
-            f"multi-tiered stacked {shape} cake with every tier strictly {shape}-shaped".strip()
+            (
+                f"multi-tiered stacked cake; apply the selected shape separately and exactly "
+                f"to every tier: {shape}"
+            ).strip()
             if shape
             else "multi-tiered stacked cake"
         )
@@ -9416,8 +9423,8 @@ def generate_public_custom_cake_preview():
         structure_prompt = structure
 
     requirements = [
-        f"- Cake structure: {structure_prompt}" if structure_prompt else "",
         f"- Cake shape: {shape_prompt}" if shape_prompt else "",
+        f"- Cake structure: {structure_prompt}" if structure_prompt else "",
         f"- Size and tier dimensions: {size}" if size else "",
         f"- Occasion: {occasion}" if occasion else "",
         f"- Theme and colors: {theme}" if theme else "",
@@ -9434,6 +9441,14 @@ def generate_public_custom_cake_preview():
     prompt = "\n".join(
         [
             "Create a photorealistic studio bakery product photograph of one custom cake.",
+            *(
+                [
+                    "The selected cake-body shape is the highest-priority design constraint; "
+                    "styling and decoration must never override it."
+                ]
+                if shape
+                else []
+            ),
             "Follow every provided cake selection exactly. Do not omit, replace, or contradict a selected detail.",
             "Required design details:",
             *(requirement for requirement in requirements if requirement),

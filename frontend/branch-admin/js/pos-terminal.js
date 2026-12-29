@@ -26,7 +26,7 @@ let cart = [];
 let searchQuery = '';
 
 const TXN_STORAGE_KEY = 'angeliz_pos_transactions';
-const POS_VAT_RATE = 0.02;
+const POS_VAT_RATE = 0.12;
 let transactions = [];
 
 function loadTransactions() {
@@ -479,7 +479,7 @@ function showReceiptModal(txn) {
       <div style="border-bottom:2px dashed var(--pink-300); margin:8px 0"></div>
       <div class="receipt-row"><span>Subtotal:</span><span>₱${Number(txn.subtotal || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
       ${txn.discount > 0 ? `<div class="receipt-row"><span>Discount (${esc(txn.discountType)}):</span><span>-₱${Number(txn.discount || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>` : ''}
-      <div class="receipt-row"><span>VAT (2% included):</span><span>${formatPosPeso(txn.taxAmount ?? calcIncludedVat(txn.total))}</span></div>
+      <div class="receipt-row"><span>VAT (12% included):</span><span>${formatPosPeso(txn.taxAmount ?? calcIncludedVat(txn.total))}</span></div>
       <div class="receipt-row total-row"><span>TOTAL:</span><span>₱${Number(txn.total || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
       <div class="receipt-row" style="margin-top:6px"><span>Received (${esc(txn.paymentMethod)}):</span><span>₱${Number(txn.amountReceived ?? txn.total ?? 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
       <div class="receipt-row"><span>Change:</span><span>₱${Number(txn.changeAmount ?? 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
