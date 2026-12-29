@@ -2033,12 +2033,23 @@ window.initializeCustomizationWizard = function initializeCustomizationWizard(ro
       ...state.addOns,
       ...(state.addOnsCustom.trim() ? [state.addOnsCustom.trim()] : [])
     ];
+    const tierDetails = state.structure === "Tier"
+      ? getTierDimensionsPayload().map(tier => ({
+          tier: Number(tier.tier),
+          size: String(tier.label || "").trim() || [
+            Number(tier.length) > 0 ? `L ${Number(tier.length)}"` : "",
+            Number(tier.width) > 0 ? `W ${Number(tier.width)}"` : "",
+            Number(tier.height) > 0 ? `H ${Number(tier.height)}"` : ""
+          ].filter(Boolean).join(" × ")
+        }))
+      : [];
     const body = {
       occasion: state.occasionCustom.trim() || state.occasion || "",
       theme: state.themeCustom.trim() || state.theme || "",
       structure: state.structure || "",
       shape: getActiveShapeValue() || "",
       size: getSizeSummaryText() || "",
+      tierDetails,
       flavor: getFlavorSummaryText() || "",
       frosting: getFrostingSummaryText() || "",
       outerFinish: state.outerFinishCustom.trim() || state.outerFinish || "",

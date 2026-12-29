@@ -9366,7 +9366,26 @@ def generate_public_custom_cake_preview():
     theme = _clean(data.get("theme"), 100)
     structure = _clean(data.get("structure") or data.get("structureType"), 60)
     shape = _clean(data.get("shape") or data.get("cakeShape"), 60)
-    size = _clean(data.get("size") or data.get("sizeSummary"), 100)
+    size = _clean(data.get("size") or data.get("sizeSummary"), 600)
+    raw_tier_details = data.get("tierDetails", [])
+    if not isinstance(raw_tier_details, list) or len(raw_tier_details) > 12:
+        return _json_error("Tier details must contain no more than 12 tiers", 400)
+    tier_details = []
+    for index, detail in enumerate(raw_tier_details, start=1):
+        if (
+            not isinstance(detail, dict)
+            or set(detail) != {"tier", "size"}
+            or not isinstance(detail.get("tier"), int)
+            or isinstance(detail.get("tier"), bool)
+            or detail.get("tier") != index
+            or not isinstance(detail.get("size"), str)
+            or len(detail.get("size")) > 100
+        ):
+            return _json_error("Tier details are invalid", 400)
+        tier_details.append({
+            "tier": index,
+            "size": _clean(detail.get("size"), 100),
+        })
     flavor = _clean(data.get("flavor"), 100)
     frosting = _clean(data.get("frosting") or data.get("baseFrosting"), 100)
     outer_finish = _clean(data.get("outerFinish"), 100)
@@ -9428,14 +9447,29 @@ def generate_public_custom_cake_preview():
     )
 
     if structure_lc == "tier":
-        structure_prompt = (
-            (
-                f"multi-tiered stacked cake; apply the selected shape separately and exactly "
-                f"to every tier: {shape}"
-            ).strip()
-            if shape
-            else "multi-tiered stacked cake"
+        tier_layout = "; ".join(
+            f"Tier {detail['tier']}{' (bottom/base)' if detail['tier'] == 1 else ''}"
+            f"{': ' + detail['size'] if detail['size'] else ''}"
+            for detail in tier_details
         )
+        tier_noun = "tier" if len(tier_details) == 1 else "tiers"
+        structure_prompt = (
+            f"EXACTLY {len(tier_details)} distinct cake {tier_noun}, stacked bottom-to-top: "
+            f"{tier_layout}. Tier 1 is the bottom/base. Place each following tier centered "
+            "directly on top of the previous tier. Make every tier clearly distinct with "
+            "visible horizontal boundaries. Use exactly one tier per listed entry, in the "
+            "listed order and size. Do not add, remove, merge, duplicate, or omit tiers."
+            if tier_details
+            else (
+                "Multi-tier stacked cake. Follow the tier count and sizes in the selected "
+                "size details exactly; Tier 1 is the bottom/base. Stack each following tier "
+                "centered directly on top of the previous one. Do not add or omit tiers."
+            )
+        )
+        if shape:
+            structure_prompt += (
+                f" Every tier's cake body must independently use the exact {shape} shape."
+            )
     elif structure_lc == "layer":
         structure_prompt = "single-tier cake"
     else:
